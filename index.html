@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '19';
+window.APP_V = '21';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -312,9 +312,10 @@ function renderCq() {
     body = c.buzz === pid ? `<div class="gcard me">🙋 내 차례!<small>큰 소리로 정답을 외치세요</small></div>`
       : `<div class="gcard">🙋 <b>${esc(nm(c.buzz))}</b> 님이 맞추고 있어요${tried ? '' : '<small>틀리면 다시 [정답] 버튼이 나와요</small>'}</div>`;
   } else if (c.stage === 'solved') {
-    body = `<div class="gcard ${c.winner === pid ? 'good' : ''}">정답은 <b>${esc(c.ans || '')}</b><small>${c.winner === pid ? '🎉 정답! +10점' : c.winner ? `🎉 ${esc(nm(c.winner))} 님이 맞혔어요` : '이번 문제는 정답자가 없어요'}</small></div>`;
+    body = `<div class="gcard ${c.winner === pid ? 'good' : ''}">정답은 <b>${esc(c.ans || '')}</b><small>${c.winner === pid ? `🎉 정답! +${c.pts || 10}점` : c.winner ? `🎉 ${esc(nm(c.winner))} 님이 맞혔어요` : '이번 문제는 정답자가 없어요'}</small></div>`;
   }
-  app.innerHTML = `${header()}<div class="chocard"><span class="n">Q${c.n}</span><div class="ch">${esc(c.q)}</div>${c.hint ? `<div class="ht">💡 ${esc(c.hint)}</div>` : ''}</div>${body}${sc}`;
+  const L = Array.from(c.q || '').length;
+  app.innerHTML = `${header()}<div class="chocard"><span class="n">Q${c.n}</span>${(c.pts || 10) > 10 ? `<span class="n" style="margin-left:6px">⭐ 스페셜 +${c.pts}점</span>` : ''}<div class="ch" style="font-size:min(54px, ${(80 / Math.max(1, L * 1.15)).toFixed(2)}vw)">${esc(c.q)}</div>${c.hint ? `<div class="ht">💡 ${esc(c.hint)}</div>` : ''}</div>${body}${sc}`;
   const b = document.getElementById('buzz');
   if (b) b.onclick = () => { cqPressed = key; db.set(`${R}/buzz/${c.n}/${pid}`, db.now()); renderCq(); };
 }
