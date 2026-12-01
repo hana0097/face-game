@@ -2,15 +2,19 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script>/* 큰 화면(presentation.html)은 이 페이지를 ?mode=pres 로 보기 전용으로 띄워요 */
+window.PRES = new URLSearchParams(location.search).get('mode') === 'pres';
+if (window.PRES) document.documentElement.classList.add('pres');
+</script>
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '17';
+window.APP_V = '18';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
 }).catch(() => {});
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>얼굴 그리기 대회 · 진행자 화면</title>
+<title>워크샵 · 진행자 화면</title>
 <link rel="stylesheet" href="shared.css?v=4">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <style>
@@ -138,6 +142,92 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   #cq .status.wait { animation: breathe 1.8s ease-in-out infinite; }
   @keyframes breathe { 50% { opacity: .55; } }
   #cq .win { display: inline-block; margin-top: 18px; background: #fff; color: var(--ink); border-radius: 20px; padding: 12px 28px; font-size: 34px; font-weight: 900; box-shadow: 0 0 0 6px #ffe27a; }
+  /* ── 종합 순위 (v18) ── */
+  .tot { width: min(1200px, 94vw); display: flex; flex-direction: column; align-items: center; max-height: 92vh; }
+  .tot .judge { letter-spacing: .3em; font-weight: 900; color: #c8c6ff; font-size: 20px; }
+  .tot .tw { font-size: 64px; font-weight: 900; color: #ffe27a; text-shadow: 0 6px 0 rgba(0,0,0,.25); margin: 4px 0 10px; }
+  .twin { display: flex; gap: 34px; align-items: center; background: rgba(255,255,255,.1); border-radius: 26px; padding: 18px 34px; box-shadow: 0 0 0 4px #ffe27a; animation: pop .6s cubic-bezier(.3,1.5,.6,1); }
+  .twin .pic { width: 170px; height: 190px; background: #d6efe5; border-radius: 20px; display: flex; align-items: center; justify-content: center; position: relative; }
+  .twin .pic .av { position: relative; --s: 110px; }
+  .tnm { font-size: 60px; font-weight: 900; }
+  .tsc { font-size: 72px; font-weight: 900; color: var(--accent2); line-height: 1; }
+  .tsc small { font-size: 22px; color: #d8d6ff; margin-left: 6px; }
+  .tparts { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .tparts span { background: rgba(255,255,255,.14); border-radius: 12px; padding: 7px 12px; font-size: 18px; font-weight: 800; }
+  .tparts b { color: #ffe27a; }
+  .ttable { width: 100%; margin-top: 18px; background: rgba(255,255,255,.08); border-radius: 18px; padding: 8px 14px; overflow: auto; }
+  .ttable .th, .ttable .tr { display: grid; grid-template-columns: 70px 1.4fr 1.2fr 1fr 110px; gap: 10px; align-items: center; padding: 7px 6px; font-size: 20px; font-weight: 800; }
+  .ttable .th { font-size: 15px; color: #c8c6ff; border-bottom: 1px solid rgba(255,255,255,.15); }
+  .ttable .tr + .tr { border-top: 1px solid rgba(255,255,255,.07); }
+  .ttable .tr small { color: #b9b6e8; font-size: 14px; }
+  .ttable .tr .t { color: #ffe27a; font-size: 24px; }
+  .ttable .tr.top { background: rgba(255,226,122,.14); border-radius: 12px; }
+  .tnote { margin-top: 10px; font-size: 15px; color: #c8c6ff; font-weight: 700; }
+  /* ── 큰 화면 · 휴대폰 진행자 (v18) ── */
+  .preslink { margin-top: 12px; font-size: 13px; color: var(--muted); text-align: center; max-width: 320px; word-break: break-all; line-height: 1.5; }
+  .preslink a { color: var(--purple); font-weight: 700; }
+  #mres { display: none; }
+  html.pres #gear, html.pres #controls, html.pres #navchips, html.pres .lobbtns, html.pres #settings, html.pres #judgeErr, html.pres .preslink, html.pres #mres { display: none !important; }
+  html.pres #gbbar button, html.pres #cq .bar button { display: none !important; }
+  html.pres #lobby .count { margin-bottom: 0; }
+  @media (max-width: 820px) {
+    html:not(.pres) body { overflow: auto; background-attachment: scroll !important; }
+    html:not(.pres) #stage, html:not(.pres) #spot, html:not(.pres) #qrMini, html:not(.pres) #reveal { display: none !important; }
+    html:not(.pres) #top { height: 58px; padding: 0 12px; gap: 8px; }
+    html:not(.pres) #top .title { font-size: 16px; padding: 5px 10px; white-space: nowrap; }
+    html:not(.pres) #top .chip { font-size: 13px; padding: 6px 10px; white-space: nowrap; }
+    html:not(.pres) #themeChip { display: none; }
+    html:not(.pres) #timer { font-size: 20px; padding: 3px 10px; }
+    html:not(.pres) .demo-banner { top: 60px; font-size: 11px; width: max-content; max-width: 94vw; }
+    html:not(.pres) #lobby { position: relative; left: auto; top: auto; transform: none; margin: 84px 12px 24px; padding: 20px 18px; flex-direction: column; gap: 18px; align-items: stretch; }
+    html:not(.pres) #lobby h1 { font-size: 30px; }
+    html:not(.pres) #lobby .steps { font-size: 15px; margin: 8px 0 12px; }
+    html:not(.pres) .lobbtns { flex-direction: column; align-items: stretch !important; }
+    html:not(.pres) .lobbtns .big-btn { width: 100%; }
+    html:not(.pres) .qrbox canvas { width: 160px !important; height: 160px !important; }
+    html:not(.pres) .qrbox { padding: 8px; }
+    html:not(.pres) #vote, html:not(.pres) #cq { position: relative; top: auto; left: auto; right: auto; bottom: auto; margin: 70px 10px 24px; min-height: calc(100vh - 94px); }
+    html:not(.pres) #gbgrid { display: none !important; }
+    html:not(.pres) #gbq, html:not(.pres) #cq .panel { padding: 14px; border-radius: 18px; }
+    html:not(.pres) .setup { grid-template-columns: 1fr; gap: 14px; }
+    html:not(.pres) #gbq .qlist, html:not(.pres) #cq .qlist { max-height: none; }
+    html:not(.pres) #gbq .vgrid { grid-template-columns: 1fr; }
+    html:not(.pres) #gbq .vq { font-size: 24px; gap: 8px; }
+    html:not(.pres) #gbq .qn { font-size: 16px; padding: 3px 9px; }
+    html:not(.pres) .gbopts { grid-template-columns: 1fr; }
+    html:not(.pres) .gbopt { font-size: 16px; padding: 10px 12px; }
+    html:not(.pres) #gbbar, html:not(.pres) #cq .bar { flex-wrap: wrap; padding: 10px !important; gap: 8px; position: sticky; bottom: 0; z-index: 5; background: rgba(15, 24, 70, .88); border-radius: 18px; backdrop-filter: blur(6px); margin-top: 6px; }
+    html:not(.pres) #gbbar:empty { display: none; }
+    html:not(.pres) #gbbar .big-btn, html:not(.pres) #cq .bar .big-btn { font-size: 18px !important; padding: 13px 16px; flex: 1 1 auto; }
+    html:not(.pres) #gbbar .vprog { font-size: 16px; color: #fff; } html:not(.pres) #gbbar .vprog b { font-size: 22px; }
+    html:not(.pres) .prog { width: 100px; }
+    html:not(.pres) .rvbtn { flex: 1 1 100%; font-size: 16px; }
+    html:not(.pres) #cq .stage { padding: 20px 0; }
+    html:not(.pres) #cq .cho { font-size: 64px; }
+    html:not(.pres) #cq .hint { font-size: 17px; }
+    html:not(.pres) #cq .status { font-size: 18px; margin-top: 14px; }
+    html:not(.pres) #cq .buzzer { font-size: 34px; padding: 12px 24px; }
+    html:not(.pres) #cq .ans { font-size: 46px; }
+    html:not(.pres) #cq .win { font-size: 20px; padding: 10px 16px; }
+    html:not(.pres) #cq .ox { flex: 1 1 40%; font-size: 24px; padding: 14px; }
+    html:not(.pres) #cq .flow { font-size: 13px; gap: 6px; } html:not(.pres) #cq .flow span { padding: 8px 10px; }
+    html:not(.pres) .pvc { font-size: 40px; }
+    html:not(.pres) .row2 { grid-template-columns: 1fr; gap: 0; }
+    html:not(.pres) #mres:not(:empty) { display: block; position: fixed; top: 76px; left: 12px; right: 12px; z-index: 44; padding: 18px; text-align: center; }
+    html:not(.pres) #mres .ml { font-weight: 800; color: var(--muted); font-size: 14px; }
+    html:not(.pres) #mres .mv { font-size: 30px; font-weight: 900; margin: 4px 0; }
+    html:not(.pres) #mres .ms { font-size: 13px; color: var(--muted); }
+    html:not(.pres) #controls { left: 12px; right: 12px; bottom: 12px; justify-content: stretch; }
+    html:not(.pres) #controls .big-btn { flex: 1; font-size: 20px; padding: 14px; }
+    html:not(.pres) #navchips { left: 12px; right: 12px; bottom: 86px; }
+    html:not(.pres) .navchips { flex-wrap: wrap; }
+    html:not(.pres) .navchips button { font-size: 13px; padding: 8px 10px; }
+    html:not(.pres) #judging h2 { font-size: 30px; } html:not(.pres) .robot { font-size: 56px; }
+    html:not(.pres) #judging p { font-size: 16px; } html:not(.pres) .scan img { width: 44px; height: 44px; }
+    html:not(.pres) .err { font-size: 15px; margin: 16px 12px 0; }
+    html:not(.pres) #settings .grid { grid-template-columns: 1fr; }
+    html:not(.pres) #settings .card { padding: 20px 16px; }
+  }
   .card { background: #fff; border-radius: 28px; box-shadow: 0 20px 60px rgba(30,60,50,.18); }
   #lobby { position: fixed; left: 50%; top: 52%; transform: translate(-50%, -50%); z-index: 15; padding: 34px 44px; display: flex; gap: 40px; align-items: center; }
   #lobby h1 { font-size: 46px; margin: 0 0 8px; letter-spacing: -.04em; line-height: 1.15; }
@@ -275,6 +365,7 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
 window.HOST_UNLOCK = new Promise(res => {
   const H = 'ea00e58384be538b8bee6a187b4a36ca000beb615fd789eb954a13f18e81a963', K = 'facegame-host-ok';
   const done = () => { document.getElementById('gate').remove(); res(); };
+  if (window.PRES) return done(); // 큰 화면은 보기 전용이라 잠금 없음
   try { if (localStorage.getItem(K) === H) return done(); } catch (e) {}
   const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('facegame:' + s)))].map(b => b.toString(16).padStart(2, '0')).join('');
   document.getElementById('gateForm').onsubmit = async e => {
@@ -287,7 +378,7 @@ window.HOST_UNLOCK = new Promise(res => {
 </script>
 <div id="stage"></div>
 <div id="top">
-  <div class="title">🎨 얼굴 그리기 대회</div>
+  <div class="title">🎉 워크샵</div>
   <div class="chip" id="themeChip"></div>
   <div class="grow"></div>
   <div class="chip" id="countChip"></div>
@@ -297,19 +388,20 @@ window.HOST_UNLOCK = new Promise(res => {
 
 <div id="lobby" class="card hidden">
   <div>
-    <h1>QR 찍고<br><em>내 얼굴</em> 그리기!</h1>
-    <div class="steps">① 휴대폰 카메라로 QR 스캔<br>② 이름 입력 → <b>몸통 이름표</b>로!<br>③ 얼굴 그리고 <b>포인트 한 줄</b> 제출<br>④ <b>AI 심사위원</b>이 1·2·3등 발표</div>
+    <h1>QR 찍고<br><em>참여하기!</em></h1>
+    <div class="steps">① 휴대폰 카메라로 QR 스캔<br>② 이름·성별 입력 → <b>몸통 이름표</b>로!<br>③ 입을 <b>옷</b> 고르고 잠깐 대기<br>④ 다 함께 <b>게임 시작!</b> 🎉</div>
     <div class="count">참가 <b id="lobbyCount">0</b>명</div>
-    <div style="margin-top:18px;display:flex;gap:12px;align-items:center">
+    <div class="lobbtns" style="margin-top:18px;display:flex;gap:12px;align-items:center">
       <button class="big-btn dark" id="voteBtn" style="font-size:18px;padding:14px 16px;white-space:nowrap">① 🔔 다수결</button>
       <button class="big-btn dark" id="cqBtn" style="font-size:18px;padding:14px 16px;white-space:nowrap">② ⚡ 초성 퀴즈</button>
-      <button class="big-btn" id="startBtn" style="white-space:nowrap;font-size:20px;padding:14px 18px">③ 그리기 시작 ▶</button>
+      <button class="big-btn" id="startBtn" title="얼굴 그리기 시작" style="white-space:nowrap;font-size:20px;padding:14px 18px">③ 🎁 마지막 게임 ▶</button>
       <span style="color:var(--muted);font-weight:700;white-space:nowrap" id="timerInfo"></span>
     </div>
   </div>
   <div style="display:flex;flex-direction:column;align-items:center">
     <div class="qrbox" id="qrBig"></div>
     <div class="url" id="urlBig"></div>
+    <div class="preslink" id="presLink"></div>
   </div>
 </div>
 
@@ -320,6 +412,7 @@ window.HOST_UNLOCK = new Promise(res => {
 
 <div id="spot" class="card hidden"><div class="lbl">✏️ 지금 그리는 중…</div><div class="img" id="spotImg"></div><div class="nm" id="spotName"></div></div>
 
+<div id="mres" class="card"></div>
 <div id="navchips"></div>
 <div id="controls"></div>
 
@@ -364,8 +457,9 @@ import { initDB, DEMO, params, uid, esc, roomPath, avatarHTML, DEFAULT_THEME, bo
 
 /* ───────────── room & settings ───────────── */
 const genCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
-let room = (params.get('room') || localStorage.getItem('facegame-host-room') || genCode()).toUpperCase();
-localStorage.setItem('facegame-host-room', room);
+const PRES = !!window.PRES;
+let room = (params.get('room') || (PRES ? '' : localStorage.getItem('facegame-host-room')) || genCode()).toUpperCase();
+if (!PRES) localStorage.setItem('facegame-host-room', room);
 { const u = new URL(location.href); u.searchParams.set('room', room); history.replaceState(null, '', u); }
 const R = roomPath(room);
 const cfg = {
@@ -393,8 +487,11 @@ function drawQR(el, text, px) {
   for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect(k * cell, r * cell, cell, cell);
   c.style.width = c.style.height = px + 'px'; el.appendChild(c);
 }
+const presURL = () => { const u = new URL('presentation.html', location.href); u.search = ''; u.searchParams.set('room', room); if (params.has('demo')) u.searchParams.set('demo', '1'); return u.toString(); };
 function paintQRs() {
   const url = joinURL();
+  if (!PRES) $('presLink').innerHTML = `📺 큰 화면(TV·프로젝터)용 주소<br><a href="${esc(presURL())}" target="_blank">${esc(presURL())}</a><br><button class="sbtn" id="presCopy" style="margin-top:6px;padding:8px 12px;font-size:14px">주소 복사</button>`;
+  const pc = $('presCopy'); if (pc) pc.onclick = async () => { try { await navigator.clipboard.writeText(presURL()); toast('큰 화면 주소를 복사했어요'); } catch { toast('복사가 안 돼요. 주소를 길게 눌러 복사해 주세요'); } };
   drawQR($('qrBig'), url, 300); drawQR($('qrSmall'), url, 120);
   $('urlBig').innerHTML = `<a href="${esc(url)}" target="_blank">${esc(url)}</a><br>방 코드 <b style="color:var(--ink);font-size:18px">${room}</b>`;
 }
@@ -405,7 +502,8 @@ function paintQRs() {
   db = await initDB();
   const s = await db.get(`${R}/state`);
   if (!s) await db.set(`${R}/state`, { phase: 'lobby', theme: DEFAULT_THEME, createdAt: db.now() });
-  db.on(`${R}/state`, v => { state = v || {}; onState(); });
+  db.on(`${R}/state`, v => { const prevBg = state.bg; state = v || {}; onState(); if (PRES ? state.bg !== prevBg : !state.bg) applyBg(); });
+  if (PRES) db.on(`${R}/bgimg`, v => { remoteBgImg = v; applyBg(); });
   db.on(`${R}/players`, v => { players = v || {}; onPlayers(); if (state.phase === 'vote') renderVote(); });
   db.on(`${R}/live`, v => { live = v || {}; onPlayers(); });
   db.on(`${R}/votes`, v => { votes = v || {}; if (state.phase === 'vote') renderVote(); });
@@ -420,15 +518,19 @@ function paintQRs() {
 
 /* ───────────── state rendering ───────────── */
 let lastPhase = null;
+let scrollKey = '';
 function onState() {
   const ph = state.phase || 'lobby';
+  { const k = ph + '|' + (state.vote ? state.vote.stage + state.vote.n : '') + '|' + (state.cq ? state.cq.stage + state.cq.n : ''); if (k !== scrollKey) { scrollKey = k; if (!PRES) window.scrollTo(0, 0); } }
   if (ph !== lastPhase) onPlayers();
   $('themeChip').textContent = '주제 · ' + (state.theme || DEFAULT_THEME);
   $('lobby').classList.toggle('hidden', ph !== 'lobby');
   const gb = ph === 'vote' || ph === 'chosung';
   document.body.classList.toggle('gb', gb);
-  document.querySelector('#top .title').textContent = ph === 'vote' ? '🔔 다수결 골든벨' : ph === 'chosung' ? '⚡ 초성 퀴즈' : '🎨 얼굴 그리기 대회';
-  $('themeChip').style.display = gb ? 'none' : '';
+  const secret = ph === 'lobby' || gb; // ③ 시작 전까지는 얼굴 그리기를 숨겨요
+  document.querySelector('#top .title').textContent = ph === 'vote' ? '🔔 다수결 골든벨' : ph === 'chosung' ? '⚡ 초성 퀴즈' : secret ? '🎉 워크샵' : '🎨 얼굴 그리기 대회';
+  document.title = secret ? '워크샵 · 진행자 화면' : '얼굴 그리기 대회 · 진행자 화면';
+  $('themeChip').style.display = secret ? 'none' : '';
   $('qrMini').classList.toggle('hidden', !(ph === 'drawing' || (ph === 'vote' && vs().stage === 'edit') || (ph === 'chosung' && cqs().stage === 'edit')));
   $('cq').classList.toggle('hidden', ph !== 'chosung');
   if (ph === 'chosung') { renderCq(); pickBuzz(); }
@@ -450,8 +552,14 @@ function renderControls() {
   else if (ph === 'results') {
     const rev = results?.revealed || 0;
     c.innerHTML = (rev >= 4 ? `<button class="big-btn dark" id="saveBtn" style="font-size:18px;padding:12px 18px">📦 그림 저장</button>` : '')
-      + (rev < maxReveal() ? `<button class="big-btn" id="nextBtn">${['3위 발표', '2위 발표', '1위 발표!', '전체 순위', '나머지 심사평 📝'][rev]} ▶</button>` : `<button class="big-btn dark" id="againBtn">새 게임 🔄</button>`);
+      + (rev < maxReveal() ? `<button class="big-btn" id="nextBtn">${revealLabel(rev)} ▶</button>` : `<button class="big-btn dark" id="againBtn">새 게임 🔄</button>`);
   } else c.innerHTML = '';
+  // 휴대폰 진행자용 현재 상태 카드 (큰 화면에 무엇이 보이는지)
+  const mr = $('mres'); const STAGE = r => r === 0 ? '두구두구… 발표 대기' : r <= 3 ? `${4 - r}위 발표` : r === 4 ? '얼굴 그리기 전체 순위' : r === maxReveal() ? '🏆 종합 순위' : '나머지 심사평';
+  if (ph === 'results' && results) mr.innerHTML = `<div class="ml">📺 지금 큰 화면</div><div class="mv">${STAGE(results.revealed || 0)}</div><div class="ms">아래 버튼으로 다음 발표를 넘겨요</div>`;
+  else if (ph === 'drawing') mr.innerHTML = `<div class="ml">🎨 얼굴 그리기 진행 중</div><div class="mv" id="mDraw">${Object.values(players).filter(p => p.status === 'submitted').length} / ${Object.keys(players).length}명 제출</div><div class="ms">큰 화면에 그리는 모습이 보여요. 다 되면 마감하세요</div>`;
+  else if (ph === 'judging') mr.innerHTML = '';
+  else mr.innerHTML = '';
   // results navigation: ◀ back any time; jump chips once everything has been revealed
   const nav = $('navchips');
   if (ph === 'results' && results) {
@@ -459,8 +567,9 @@ function renderControls() {
     if (rev > 1) opts.push('<button data-go="prev">◀ 이전</button>');
     if (seen >= 4) {
       [3, 2, 1].forEach(k => { if (rk[k - 1]) opts.push(`<button data-go="${4 - k}" class="${rev === 4 - k ? 'on' : ''}">${['🥇', '🥈', '🥉'][k - 1]} ${k}위</button>`); });
-      opts.push(`<button data-go="4" class="${rev === 4 ? 'on' : ''}">🏆 전체 순위</button>`);
-      if (maxReveal() === 5) opts.push(`<button data-go="5" class="${rev === 5 ? 'on' : ''}">📝 나머지 심사평</button>`);
+      opts.push(`<button data-go="4" class="${rev === 4 ? 'on' : ''}">🎨 그리기 순위</button>`);
+      if (drawMax() === 5) opts.push(`<button data-go="5" class="${rev === 5 ? 'on' : ''}">📝 나머지 심사평</button>`);
+      if (seen >= maxReveal()) opts.push(`<button data-go="${maxReveal()}" class="${rev === maxReveal() ? 'on' : ''}">🏆 종합 순위</button>`);
     }
     nav.innerHTML = opts.length ? `<div class="navchips">${opts.join('')}</div>` : '';
     nav.querySelectorAll('button').forEach(b => b.onclick = () => (b.dataset.go === 'prev' ? prevReveal() : goReveal(+b.dataset.go)));
@@ -551,13 +660,18 @@ function renderVote(force) {
         <div class="vsub" style="margin:10px 0 0">${v.tie ? '🤝 <b>동점!</b> 이번 문제는 아무도 점수를 받지 않아요.' : win.length ? `다수 답을 고른 분들은 휴대폰에서 <b>+${VOTE_PTS}점</b>을 확인하세요!` : '아무도 투표하지 않았어요.'} ${v.revealed ? '' : '🔒 누가 뭘 골랐는지는 비밀이에요.'}</div>`;
     }
     bar.innerHTML = `${v.revealed ? '<div class="vprog">👀 칠판 공개!</div>' : `<button class="rvbtn" id="vReveal">🙋 칠판 공개하기 <b>· 요청 ${reqs}명</b></button>`}<div style="flex:1"></div>
-      <button class="big-btn dark" id="vNext" style="font-size:20px">다음 문제 ▶</button><button class="big-btn" id="vToDraw" style="font-size:20px">얼굴 그리기로 넘어가기 🎨</button>`;
+      <button class="big-btn dark" id="vNext" style="font-size:20px">다음 문제 ▶</button><button class="big-btn" id="vToDraw" style="font-size:20px">다음 게임으로 ▶</button>`;
     $('vReveal') && ($('vReveal').onclick = () => db.update(`${R}/state/vote`, { revealed: true }));
     $('vNext').onclick = () => db.update(`${R}/state`, { vote: { n: v.n, stage: 'edit' } });
     $('vToDraw').onclick = () => db.update(`${R}/state`, { phase: 'lobby' });
     voteKey = 'done' + v.n + (v.revealed ? 'r' : ''); renderGrid(v); return;
   }
   // edit
+  if (PRES) { // 큰 화면엔 다음 문제를 미리 보여주지 않아요
+    const k = 'pedit' + v.n;
+    if (k !== voteKey) { voteKey = k; gridKey = ''; $('gbq').innerHTML = `<div class="vq"><span class="qn">Q${v.n + 1}</span>다음 문제를 준비하고 있어요…</div><div class="vsub" style="margin:8px 0 0">휴대폰을 켜 두세요! 문제가 나오면 <b>가장 많은 사람이 고를 것 같은 답</b>을 골라요 · 다수와 같으면 +${VOTE_PTS}점 (동점이면 0점)</div>`; bar.innerHTML = ''; }
+    renderGrid(v); return;
+  }
   const key = 'edit' + v.n + '|' + (state.voteUsed || '');
   if (key !== voteKey || force) {
     voteKey = key;
@@ -638,6 +752,12 @@ function cqTopHTML() {
 function renderCq(force) {
   const c = cqs(), el = $('cq');
   $('qrMini').classList.toggle('hidden', c.stage !== 'edit');
+  if (c.stage === 'edit' && PRES) {
+    if (cqKey !== 'pedit' + c.n) { cqKey = 'pedit' + c.n;
+      el.innerHTML = `<div class="stage"><span class="qn">Q${c.n + 1}</span><div class="cho" style="font-size:clamp(60px,9vw,130px);letter-spacing:0">⚡ 초성 퀴즈</div><div class="hint">곧 문제가 나와요! 휴대폰의 <b style="color:#ffe27a">[정답]</b> 버튼을 가장 먼저 누르세요</div>
+        <div class="flow" style="margin-top:34px"><span>① 초성 공개</span>→<span>② 휴대폰 [정답] 버저</span>→<span>③ 맞히면 +${CQ_PTS}점</span></div></div>`; }
+    return;
+  }
   if (c.stage === 'edit') {
     const key = 'edit' + c.n + '|' + (state.cqUsed || '');
     if (key === cqKey && !force) return; cqKey = key;
@@ -675,7 +795,7 @@ function renderCq(force) {
     bar = `<button class="ox o" id="cO">⭕ 정답</button><button class="ox x" id="cX">❌ 오답</button>`;
   } else if (c.stage === 'solved') {
     status = `<div class="ans">${esc(c.ans || '')}</div>${c.winner ? `<div class="win">🎉 ${esc(pname(c.winner))} 님 정답! +${CQ_PTS}점</div>` : '<div class="status">이번 문제는 정답자가 없어요</div>'}`;
-    bar = `<button class="big-btn dark" id="cNext" style="font-size:20px">다음 문제 ▶</button><button class="big-btn" id="cToDraw" style="font-size:20px">얼굴 그리기로 🎨</button>`;
+    bar = `<button class="big-btn dark" id="cNext" style="font-size:20px">다음 문제 ▶</button><button class="big-btn" id="cToDraw" style="font-size:20px">다음 게임으로 ▶</button>`;
   }
   el.innerHTML = `<div class="stage"><span class="qn">Q${c.n}</span><div class="cho">${esc(c.q)}</div>${c.hint ? `<div class="hint">💡 ${esc(c.hint)}</div>` : ''}${status}
     ${tried.length && c.stage !== 'solved' ? `<div class="tried">❌ 기회 쓴 사람: ${tried.map(id => esc(pname(id))).join(', ')}</div>` : ''}</div>
@@ -705,6 +825,7 @@ function tickTimer() {
   t.classList.toggle('over', left <= 0 || s <= 10);
 }
 document.addEventListener('keydown', e => {
+  if (PRES) return;
   if ((e.key === ' ' || e.key === 'ArrowRight') && state.phase === 'results' && (results?.revealed || 0) < maxReveal() && $('settings').classList.contains('hidden')) { e.preventDefault(); nextReveal(); }
   if (e.key === 'ArrowLeft' && state.phase === 'results' && (results?.revealed || 0) > 1 && $('settings').classList.contains('hidden')) { e.preventDefault(); prevReveal(); }
 });
@@ -715,7 +836,7 @@ let headSize = 130;
 function list() { return Object.entries(players).map(([id, p]) => ({ id, ...p })); }
 function onPlayers() {
   const all = list(); const sub = all.filter(p => p.status === 'submitted').length;
-  $('countChip').textContent = (state.phase === 'vote' || state.phase === 'chosung') ? `참가 ${all.length}명` : `참가 ${all.length} · 제출 ${sub}`;
+  $('countChip').textContent = ['lobby', 'vote', 'chosung'].includes(state.phase || 'lobby') ? `참가 ${all.length}명` : `참가 ${all.length} · 제출 ${sub}`;
   $('lobbyCount').textContent = all.length;
   // size by crowd
   const W = innerWidth, H = innerHeight - 80; const n = Math.max(all.length, 4);
@@ -837,6 +958,7 @@ async function closeAndJudge() {
   runJudge();
 }
 function showJudgeRecover() {
+  if (PRES) return;
   // Host page reloaded while phase was "judging" → offer to rerun
   $('judgeErr').innerHTML = `<div class="err">심사가 진행 중이던 상태예요.<div class="btns"><button class="sbtn pri" id="jRetry">AI 심사 시작</button><button class="sbtn" id="jBack">그리기로 돌아가기</button></div></div>`;
   $('jRetry').onclick = runJudge; $('jBack').onclick = backToDrawing;
@@ -1053,7 +1175,19 @@ function autoScroll(box) {
     requestAnimationFrame(step);
   })();
 }
-const maxReveal = () => ((results?.ranking?.length || 0) > 3 ? 5 : 4);
+const drawMax = () => ((results?.ranking?.length || 0) > 3 ? 5 : 4); // 얼굴 그리기 발표 마지막 단계
+const maxReveal = () => drawMax() + 1; // + 🏆 종합 순위
+const revealLabel = rev => rev === drawMax() ? '🏆 종합 1위 발표!' : ['3위 발표', '2위 발표', '1위 발표!', '그리기 전체 순위', '나머지 심사평 📝'][rev];
+// 종합 점수: 1·2번 게임(다수결+초성) 50% + 얼굴 그리기 50%. 각 부문 1등을 50점으로 환산해서 더해요.
+function grandTotal() {
+  const rk = results?.ranking || [];
+  const drawOf = Object.fromEntries(rk.map(r => [r.id, r.final || 0]));
+  const ids = [...new Set([...Object.keys(players), ...rk.map(r => r.id)])];
+  const rows = ids.map(id => ({ id, name: players[id]?.name || rk.find(r => r.id === id)?.name || '?', raw12: (vscore[id] || 0) + (cscore[id] || 0), rawD: drawOf[id] || 0 }));
+  const max12 = Math.max(0, ...rows.map(r => r.raw12)), maxD = Math.max(0, ...rows.map(r => r.rawD));
+  rows.forEach(r => { r.g12 = max12 ? r.raw12 / max12 * 50 : 0; r.gd = maxD ? r.rawD / maxD * 50 : 0; r.total = Math.round((r.g12 + r.gd) * 10) / 10; });
+  return rows.sort((a, b) => b.total - a.total || b.gd - a.gd || b.g12 - a.g12);
+}
 function renderReveal() {
   const el = $('reveal'); renderControls();
   if (!results) { el.innerHTML = ''; return; }
@@ -1080,6 +1214,21 @@ function renderReveal() {
     if (idx === 0) confetti();
     return;
   }
+  if (rev === maxReveal()) {
+    const g = grandTotal(), w = g[0];
+    if (!w) { el.innerHTML = ''; return; }
+    const f1 = v => (Math.round(v * 10) / 10).toFixed(1);
+    el.innerHTML = `<div class="tot"><div class="judge">GRAND TOTAL · 오늘의 종합 순위</div>
+      <div class="tw">🏆 종합 1위</div>
+      <div class="twin"><div class="pic"><div class="av">${avatarHTML({ name: w.name, img: imgOf(w.id), outfit: players[w.id]?.outfit })}</div></div>
+        <div><div class="tnm">${esc(w.name)}</div><div class="tsc">${f1(w.total)}<small>점 / 100</small></div>
+          <div class="tparts"><span>🔔⚡ 1·2번 게임 <b>${f1(w.g12)}</b>/50</span><span>🎨 얼굴 그리기 <b>${f1(w.gd)}</b>/50</span></div></div></div>
+      <div class="ttable"><div class="th"><span>순위</span><span>이름</span><span>1·2번 게임 (50)</span><span>얼굴 그리기 (50)</span><span>종합</span></div>
+        ${g.slice(0, 10).map((r, i) => `<div class="tr ${i === 0 ? 'top' : ''}"><span>${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="n">${esc(r.name)}</span><span>${f1(r.g12)} <small>(${r.raw12}점)</small></span><span>${f1(r.gd)}</span><span class="t">${f1(r.total)}</span></div>`).join('')}</div>
+      <div class="tnote">각 부문 1등을 50점으로 환산해서 더했어요 · 1·2번 게임 = 다수결 + 초성 퀴즈 점수</div></div>`;
+    confetti();
+    return;
+  }
   if (rev >= 5) {
     const n = rk.length - 3, cols = n <= 4 ? 2 : n <= 9 ? 3 : 4;
     el.innerHTML = `<div class="restv"><h2>📝 나머지 순위 · 심사평</h2><div class="rgrid" style="grid-template-columns:repeat(${cols},1fr)">${rk.slice(3).map((r, i) => `<div class="rc"><div class="rc-top"><b class="rc-rk">${i + 4}위</b><img src="${imgOf(r.id)}" alt=""><div class="rc-who"><div class="rc-nm">${esc(r.name)}</div><div class="rc-pt">${r.point ? `「${esc(r.point)}」` : '(그리던 중 참가)'}</div></div><div class="rc-sc">${results.mode === 'ai' ? `${r.final}<small>점</small>` : ''}<span>❤️ ${r.likes}</span></div></div>${(r.ai?.judges || []).map(j => `<div class="rc-j"><div class="rc-jh">${j.emoji} ${esc(j.name)}<em>${j.total}점</em></div><div class="rc-jc">"${esc(j.comment)}"</div></div>`).join('')}</div>`).join('')}</div></div>`;
@@ -1088,7 +1237,7 @@ function renderReveal() {
   }
   const pod = [1, 0, 2].filter(i => rk[i]).map(i => `<div class="pod p${i + 1}"><div class="av">${avatarHTML({ name: rk[i].name, img: imgOf(rk[i].id), outfit: players[rk[i].id]?.outfit })}</div><div class="stand" style="height:${[200, 150, 110][i]}px">${['🥇', '🥈', '🥉'][i]}<small>${fmt(rk[i])}</small></div></div>`).join('');
   const rest = rk.slice(3).map((r, i) => `<div><img src="${imgOf(r.id)}" alt="">${i + 4}위 ${esc(r.name)} · ${fmt(r)}${results.mode === 'ai' ? ` · ❤️ ${r.likes}` : ''}</div>`).join('');
-  el.innerHTML = `<div class="board"><h2>🏆 최종 순위</h2><div class="podium">${pod}</div><div class="rest">${rest}</div></div>`;
+  el.innerHTML = `<div class="board"><h2>🎨 얼굴 그리기 순위</h2><div class="podium">${pod}</div><div class="rest">${rest}</div></div>`;
 }
 
 /* ───────────── archive: HD drawings + result cards + CSV in one ZIP ───────────── */
@@ -1193,9 +1342,11 @@ const BGS = {
   sunset: { label: '노을', css: () => svgBg(`${SVG0}<defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#4b3b8f'/><stop offset='.55' stop-color='#ff8a65'/><stop offset='1' stop-color='#ffd180'/></linearGradient></defs><rect width='1600' height='900' fill='url(#s)'/><circle cx='800' cy='640' r='150' fill='#ffe082' opacity='.9'/><path d='M0 700 L160 560 L300 680 L470 520 L640 700 L800 600 L980 720 L1150 540 L1330 690 L1460 580 L1600 680 V900 H0Z' fill='#5d3a6e'/><path d='M0 780 Q400 720 800 780 T1600 760 V900 H0Z' fill='#3b2450'/></svg>`) },
 };
 const bgCache = {};
+let remoteBgImg = null;
 function applyBg() {
-  let id = localStorage.getItem('facegame-bg') || 'photo'; let css;
-  if (id === 'custom') { const img = localStorage.getItem('facegame-bg-img'); css = img ? `url("${img}") center / cover no-repeat` : null; }
+  let id = PRES ? (state.bg || 'photo') : (localStorage.getItem('facegame-bg') || 'photo'); let css;
+  if (id === 'custom') { const img = PRES ? remoteBgImg : localStorage.getItem('facegame-bg-img'); css = img ? `url("${img}") center / cover no-repeat` : null; }
+  if (!PRES && db && state.phase && state.bg !== id) { db.update(`${R}/state`, { bg: id }); if (id === 'custom') db.set(`${R}/bgimg`, localStorage.getItem('facegame-bg-img') || null); }
   if (!css) { if (!BGS[id]) id = 'photo'; css = bgCache[id] || (bgCache[id] = BGS[id].css()); }
   document.body.style.background = css; document.body.style.backgroundAttachment = 'fixed';
   document.querySelectorAll('.bgopt').forEach(b => b.classList.toggle('on', b.dataset.bg === (localStorage.getItem('facegame-bg') || 'photo')));
@@ -1217,7 +1368,7 @@ $('sBgFile').onchange = e => {
     let data = c.toDataURL('image/jpeg', 0.85);
     try { localStorage.setItem('facegame-bg-img', data); }
     catch { data = c.toDataURL('image/jpeg', 0.6); try { localStorage.setItem('facegame-bg-img', data); } catch { toast('이미지가 너무 커요. 더 작은 이미지를 골라주세요'); return; } }
-    localStorage.setItem('facegame-bg', 'custom'); paintBgOptions(); toast('배경을 바꿨어요');
+    localStorage.setItem('facegame-bg', 'custom'); if (db) db.set(`${R}/bgimg`, data); paintBgOptions(); toast('배경을 바꿨어요');
   };
   img.src = url; e.target.value = '';
 };
