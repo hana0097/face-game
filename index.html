@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '15';
+window.APP_V = '16';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -71,6 +71,13 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   .vres.ok { background: #fff7d6; } .vres.no { background: #f1eff7; color: var(--muted); }
   .vscore { margin-top: 10px; color: var(--muted); font-size: 14px; text-align: center; }
   .vscore b { color: var(--accent); font-size: 18px; }
+  .cho { font-size: 64px; font-weight: 900; letter-spacing: .1em; text-align: center; margin: 18px 0 4px; line-height: 1.1; word-break: keep-all; }
+  .chint { text-align: center; color: var(--muted); font-weight: 700; margin-bottom: 18px; }
+  .buzz { display: block; margin: 10px auto; width: 210px; height: 210px; border-radius: 50%; border: 0; background: radial-gradient(circle at 35% 30%, #ff8a7e, #e5372b); color: #fff; font-size: 44px; font-weight: 900; box-shadow: 0 10px 0 #a3241b, 0 18px 30px rgba(0,0,0,.25); }
+  .buzz:active { transform: translateY(6px); box-shadow: 0 4px 0 #a3241b; }
+  .cmsg { text-align: center; font-size: 22px; font-weight: 900; padding: 22px 14px; border-radius: 18px; background: #f1eff7; margin-top: 10px; line-height: 1.4; }
+  .cmsg.me { background: #fff1c2; box-shadow: inset 0 0 0 3px #f5b301; }
+  .cmsg.ok { background: #e3f6ea; color: #1d7a45; }
   .hint { font-size: 12px; color: var(--muted); text-align: center; margin-top: 4px; }
 
   /* sheet */
@@ -126,7 +133,7 @@ const STROKE_KEY = `facegame-strokes-${room}`;
 // demo mode: each tab is a separate participant
 const store = DEMO ? sessionStorage : localStorage;
 let pid = store.getItem(PID_KEY);
-let db, state = {}, players = {}, results = null, view = '', vscore = {}, myVotes = {}, rvq = {};
+let db, state = {}, players = {}, results = null, view = '', vscore = {}, myVotes = {}, rvq = {}, cscore = {}, cqPressed = '', cqLast = '';
 try { myVotes = JSON.parse(store.getItem(`facegame-votes-${room}`)) || {}; } catch {}
 
 const S = 600; // internal canvas size
@@ -148,6 +155,7 @@ const header = () => `${banner()}<div class="brand">🎨 얼굴 그리기 대회
   db.on(`${R}/results`, v => { results = v; render(); });
   db.on(`${R}/vscore`, v => { vscore = v || {}; if (view === 'vote') renderVote(); });
   db.on(`${R}/rvq`, v => { rvq = v || {}; if (view === 'vote') renderVote(); });
+  db.on(`${R}/cscore`, v => { cscore = v || {}; if (view === 'cq') renderCq(); });
 })().catch(e => { app.innerHTML = `<div class="center">연결에 실패했어요 😢<br><small>${esc(e.message)}</small></div>`; });
 
 /* ───────────── router ───────────── */
@@ -162,8 +170,9 @@ function render(fromPlayers) {
     db.update(`${R}/players/${pid}`, { drawing: exportPNG(400), status: 'submitted', partial: true, submittedAt: db.now() });
   }
   let next;
-  if (!m) next = (phase === 'lobby' || phase === 'drawing' || phase === 'vote') ? 'join' : 'closed';
+  if (!m) next = (phase === 'lobby' || phase === 'drawing' || phase === 'vote' || phase === 'chosung') ? 'join' : 'closed';
   else if (phase === 'vote') next = 'vote';
+  else if (phase === 'chosung') next = 'cq';
   else if (phase === 'lobby') next = 'wait';
   else if (phase === 'drawing') next = m.status === 'submitted' ? 'done' : 'draw';
   else if (phase === 'judging') next = 'judging';
@@ -175,11 +184,12 @@ function render(fromPlayers) {
     if (view === 'wait' && !fromPlayers) renderWait();
     if (view === 'results') renderResults();
     if (view === 'vote' && !fromPlayers) renderVote();
+    if (view === 'cq') renderCq();
     if (view === 'draw') { const t = document.getElementById('themeTxt'); if (t) t.textContent = state.theme || DEFAULT_THEME; }
     return;
   }
   view = next;
-  ({ join: renderJoin, closed: renderClosed, wait: renderWait, draw: renderDraw, done: renderDone, judging: renderJudging, results: renderResults, vote: renderVote })[view]();
+  ({ join: renderJoin, closed: renderClosed, wait: renderWait, draw: renderDraw, done: renderDone, judging: renderJudging, results: renderResults, vote: renderVote, cq: renderCq })[view]();
 }
 
 /* ───────────── join ───────────── */
@@ -216,6 +226,33 @@ function renderWait() {
     ${pickerHTML()}</div>`;
   bindPicker(() => { const w = document.getElementById('waitAv'); if (w) w.innerHTML = `<div class="av">${avatarHTML({ name: me().name, outfit: tool.outfit })}</div>`; });
   syncOutfit();
+}
+
+/* ───────────── 초성 퀴즈 ───────────── */
+function renderCq() {
+  const m = me(); const c = state.cq || { stage: 'edit', n: 0 };
+  const sc = `<div class="vscore">내 초성 퀴즈 점수 <b>${cscore[pid] || 0}</b>점</div>`;
+  const nm = id => (players[id] && players[id].name) || '누군가';
+  if (c.stage === 'edit' || !c.n) {
+    app.innerHTML = `${header()}<div class="center"><div style="font-size:56px">⚡</div><h1>${esc(m.name)}님, 초성 퀴즈!</h1>
+      <p class="sub">대형 화면에 초성이 나오면<br><b>[정답] 버튼을 가장 먼저</b> 누르고 정답을 외쳐요.<br>맞히면 +10점!</p>${sc}</div>`;
+    return;
+  }
+  const key = c.n + c.stage + (c.buzz || '');
+  if (key !== cqLast) { cqPressed = ''; cqLast = key; } // 단계가 바뀌면(오답 후 재오픈 포함) 버튼 다시
+  let body = '';
+  if (c.stage === 'open') {
+    if ((c.tried || {})[pid]) body = `<div class="cmsg">이번 문제는 기회를 썼어요 😅<br><span style="font-size:16px;color:var(--muted)">다른 사람을 응원해 주세요!</span></div>`;
+    else if (cqPressed === key) body = `<div class="cmsg">눌렀어요! 확인 중… ⏳</div>`;
+    else body = `<button class="buzz" id="buzz">정답</button>`;
+  } else if (c.stage === 'buzzed') {
+    body = c.buzz === pid ? `<div class="cmsg me">🙋 내 차례!<br>큰 소리로 정답을 외치세요!</div>` : `<div class="cmsg">🙋 <b>${esc(nm(c.buzz))}</b> 님이 맞추고 있어요</div>`;
+  } else if (c.stage === 'solved') {
+    body = `<div class="cmsg ${c.winner === pid ? 'ok' : ''}">정답: <b>${esc(c.ans || '')}</b><br>${c.winner === pid ? '🎉 정답! +10점' : c.winner ? `🎉 ${esc(nm(c.winner))} 님이 맞혔어요!` : '정답자 없음'}</div>`;
+  }
+  app.innerHTML = `${header()}<div class="cho">${esc(c.q)}</div>${c.hint ? `<div class="chint">💡 ${esc(c.hint)}</div>` : '<div class="chint">&nbsp;</div>'}${body}${sc}`;
+  const b = document.getElementById('buzz');
+  if (b) b.onclick = () => { cqPressed = key; db.set(`${R}/buzz/${c.n}/${pid}`, db.now()); renderCq(); };
 }
 
 /* ───────────── 다수결 게임 ───────────── */
