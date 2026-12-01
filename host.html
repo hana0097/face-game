@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '15';
+window.APP_V = '16';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -85,6 +85,32 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   #gbq .vtop span { background: #f4f1fb; border-radius: 10px; padding: 5px 10px; font-weight: 700; }
   #gbq .vtop span b { color: var(--accent); margin-left: 4px; }
   #gbq label.vl { display: block; font-weight: 800; margin: 8px 0 4px; font-size: 14px; color: var(--muted); }
+  /* 초성 퀴즈 */
+  #cq { position: fixed; top: 84px; left: 24px; right: 24px; bottom: 18px; z-index: 16; display: flex; flex-direction: column; gap: 14px; }
+  #cq .panel { background: #fff; border-radius: 24px; padding: 18px 26px; box-shadow: 0 14px 40px rgba(0,0,0,.35); }
+  #cq h2 { margin: 0 0 6px; font-size: 18px; color: var(--purple); }
+  #cq label.vl { display: block; font-weight: 800; margin: 10px 0 4px; font-size: 14px; color: var(--muted); }
+  #cq input.vin { width: 100%; font: inherit; font-size: 19px; font-weight: 700; padding: 10px 12px; border: 2px solid #e6e2f3; border-radius: 12px; }
+  #cq .row3 { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: 10px; }
+  #cq .vpre { display: flex; flex-wrap: wrap; gap: 6px; }
+  #cq .vpre button { border: 0; background: #eceaf6; border-radius: 999px; padding: 7px 12px; font-weight: 700; font-size: 14px; }
+  #cq .vpre button b { color: var(--purple); margin-right: 4px; }
+  #cq .vpre button.used { opacity: .45; text-decoration: line-through; }
+  #cq .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fff; }
+  #cq .qn { background: #f5b301; color: #3a2400; border-radius: 14px; padding: 4px 16px; font-size: 26px; font-weight: 900; }
+  #cq .cho { font-size: clamp(80px, 13vw, 200px); font-weight: 900; letter-spacing: .12em; line-height: 1.05; margin: 12px 0 6px; text-shadow: 0 8px 0 rgba(0,0,0,.25); }
+  #cq .hint { font-size: 30px; font-weight: 800; color: #dfe6ff; }
+  #cq .status { margin-top: 26px; font-size: 30px; font-weight: 900; }
+  #cq .buzzer { background: #fff; color: var(--ink); border-radius: 26px; padding: 18px 40px; font-size: 64px; font-weight: 900; box-shadow: 0 0 0 8px #ffe27a, 0 0 60px rgba(255,214,77,.7); animation: pop .4s cubic-bezier(.3,1.6,.5,1); }
+  #cq .ans { font-size: clamp(56px, 8vw, 110px); font-weight: 900; color: #ffe27a; margin-top: 10px; }
+  #cq .tried { margin-top: 18px; font-size: 18px; color: #c8cff5; font-weight: 700; }
+  #cq .bar { display: flex; gap: 12px; align-items: center; }
+  #cq .bar.edit { padding-left: 300px; }
+  #cq .ox { border: 0; border-radius: 20px; padding: 16px 34px; font-size: 30px; font-weight: 900; color: #fff; box-shadow: 0 5px 0 rgba(0,0,0,.3); }
+  #cq .ox.o { background: #2fae62; } #cq .ox.x { background: #e5483d; }
+  #cq .vtop { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-size: 15px; }
+  #cq .vtop span { background: #f4f1fb; border-radius: 10px; padding: 5px 10px; font-weight: 700; }
+  #cq .vtop span b { color: var(--accent); margin-left: 4px; }
   .card { background: #fff; border-radius: 28px; box-shadow: 0 20px 60px rgba(30,60,50,.18); }
   #lobby { position: fixed; left: 50%; top: 52%; transform: translate(-50%, -50%); z-index: 15; padding: 34px 44px; display: flex; gap: 40px; align-items: center; }
   #lobby h1 { font-size: 46px; margin: 0 0 8px; letter-spacing: -.04em; line-height: 1.15; }
@@ -248,8 +274,9 @@ window.HOST_UNLOCK = new Promise(res => {
     <div class="steps">① 휴대폰 카메라로 QR 스캔<br>② 이름 입력 → <b>몸통 이름표</b>로!<br>③ 얼굴 그리고 <b>포인트 한 줄</b> 제출<br>④ <b>AI 심사위원</b>이 1·2·3등 발표</div>
     <div class="count">참가 <b id="lobbyCount">0</b>명</div>
     <div style="margin-top:18px;display:flex;gap:12px;align-items:center">
-      <button class="big-btn dark" id="voteBtn" style="font-size:20px;padding:14px 20px;white-space:nowrap">🔔 다수결 골든벨</button>
-      <button class="big-btn" id="startBtn" style="white-space:nowrap">그리기 시작 ▶</button>
+      <button class="big-btn dark" id="voteBtn" style="font-size:18px;padding:14px 16px;white-space:nowrap">① 🔔 다수결</button>
+      <button class="big-btn dark" id="cqBtn" style="font-size:18px;padding:14px 16px;white-space:nowrap">② ⚡ 초성 퀴즈</button>
+      <button class="big-btn" id="startBtn" style="white-space:nowrap;font-size:20px;padding:14px 18px">③ 그리기 시작 ▶</button>
       <span style="color:var(--muted);font-weight:700;white-space:nowrap" id="timerInfo"></span>
     </div>
   </div>
@@ -259,6 +286,7 @@ window.HOST_UNLOCK = new Promise(res => {
   </div>
 </div>
 
+<div id="cq" class="hidden"></div>
 <div id="vote" class="hidden"><div id="gbq"></div><div id="gbgrid"></div><div id="gbbar"></div></div>
 
 <div id="qrMini" class="card hidden"><div class="qrbox" id="qrSmall" style="padding:6px;border-width:2px"></div><div class="t">아직 안 들어왔다면<br>QR 찍고 참여! 📱</div></div>
@@ -321,7 +349,7 @@ const cfg = {
 };
 const joinURL = () => { const u = new URL('index.html', location.href); u.search = ''; u.searchParams.set('room', room); if (params.has('demo')) u.searchParams.set('demo', '1'); return u.toString(); };
 
-let db, state = {}, players = {}, results = null, live = {}, votes = {}, vscore = {}, rvq = {};
+let db, state = {}, players = {}, results = null, live = {}, votes = {}, vscore = {}, rvq = {}, buzz = {}, cscore = {};
 const $ = id => document.getElementById(id);
 const toast = (msg, ms = 2500) => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); };
 
@@ -356,6 +384,8 @@ function paintQRs() {
   db.on(`${R}/votes`, v => { votes = v || {}; if (state.phase === 'vote') renderVote(); });
   db.on(`${R}/vscore`, v => { vscore = v || {}; if (state.phase === 'vote') renderVote(); });
   db.on(`${R}/rvq`, v => { rvq = v || {}; if (state.phase === 'vote') renderVote(); });
+  db.on(`${R}/buzz`, v => { buzz = v || {}; pickBuzz(); });
+  db.on(`${R}/cscore`, v => { cscore = v || {}; if (state.phase === 'chosung') renderCq(); });
   db.on(`${R}/results`, v => { results = v; if (state.phase === 'results') renderReveal(); });
   paintQRs(); requestAnimationFrame(loop);
   setInterval(tickTimer, 250); setInterval(rotateSpot, 3500); setInterval(randomTalk, 2200);
@@ -368,11 +398,13 @@ function onState() {
   if (ph !== lastPhase) onPlayers();
   $('themeChip').textContent = '주제 · ' + (state.theme || DEFAULT_THEME);
   $('lobby').classList.toggle('hidden', ph !== 'lobby');
-  const gb = ph === 'vote';
+  const gb = ph === 'vote' || ph === 'chosung';
   document.body.classList.toggle('gb', gb);
-  document.querySelector('#top .title').textContent = gb ? '🔔 다수결 골든벨' : '🎨 얼굴 그리기 대회';
+  document.querySelector('#top .title').textContent = ph === 'vote' ? '🔔 다수결 골든벨' : ph === 'chosung' ? '⚡ 초성 퀴즈' : '🎨 얼굴 그리기 대회';
   $('themeChip').style.display = gb ? 'none' : '';
-  $('qrMini').classList.toggle('hidden', !(ph === 'drawing' || (gb && vs().stage === 'edit')));
+  $('qrMini').classList.toggle('hidden', !(ph === 'drawing' || (ph === 'vote' && vs().stage === 'edit') || (ph === 'chosung' && cqs().stage === 'edit')));
+  $('cq').classList.toggle('hidden', ph !== 'chosung');
+  if (ph === 'chosung') { renderCq(); pickBuzz(); }
   $('vote').classList.toggle('hidden', ph !== 'vote');
   if (ph === 'vote') renderVote();
   $('judging').classList.toggle('hidden', ph !== 'judging');
@@ -545,6 +577,98 @@ async function closeVote() {
 }
 $('voteBtn').onclick = () => db.update(`${R}/state`, { phase: 'vote', vote: state.vote && state.vote.stage === 'open' ? state.vote : { n: vs().n, stage: 'edit' } });
 
+/* ───────────── 초성 퀴즈 (버저) ───────────── */
+const CQ_PRESETS = [
+  ['회식', '지금 우리가 하고 있는 것'],
+  ['야근', '퇴근 시간이 지나도 계속 일하는 것'],
+  ['보너스', '연말에 제일 기다려지는 것'],
+  ['송년회', '한 해를 마무리하며 하는 모임'],
+  ['크리스마스', '12월 25일'],
+  ['붕어빵', '겨울 길거리 간식, 팥 vs 슈크림'],
+  ['연차', '쉬고 싶을 때 쓰는 것'],
+  ['칼퇴근', '정시에 땡! 하고 바로 나가기'],
+  ['월요병', '주말이 끝나면 찾아오는 병'],
+  ['새해 복 많이 받으세요', '1월 1일에 가장 많이 하는 인사'],
+];
+const CQ_PTS = 10;
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const toCho = s => Array.from(s || '').map(ch => { const c = ch.charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 ? CHO[Math.floor(c / 588)] : ch; }).join('');
+const cqs = () => state.cq || { n: 0, stage: 'edit' };
+let cqDraft = null, cqShowScores = false, cqKey = '', picking = false;
+const pname = id => (players[id] && players[id].name) || '?';
+async function pickBuzz() {
+  const c = cqs();
+  if (state.phase !== 'chosung' || c.stage !== 'open' || c.buzz || picking) return;
+  const tried = c.tried || {};
+  const list = Object.entries(buzz[c.n] || {}).filter(([id]) => players[id] && !tried[id]).sort((a, b) => a[1] - b[1]);
+  if (!list.length) return;
+  picking = true;
+  try { await db.update(`${R}/state/cq`, { buzz: list[0][0], stage: 'buzzed' }); } finally { picking = false; }
+}
+function cqTopHTML() {
+  const list = Object.entries(players).map(([id, p]) => ({ n: p.name, s: cscore[id] || 0 })).filter(x => x.s > 0).sort((a, b) => b.s - a.s);
+  return list.length ? `<label class="vl">🏅 초성 퀴즈 누적 점수 (정답당 ${CQ_PTS}점)</label><div class="vtop">${list.map(x => `<span>${esc(x.n)}<b>${x.s}</b></span>`).join('')}</div>` : '<label class="vl">아직 점수를 받은 사람이 없어요.</label>';
+}
+function renderCq(force) {
+  const c = cqs(), el = $('cq');
+  $('qrMini').classList.toggle('hidden', c.stage !== 'edit');
+  if (c.stage === 'edit') {
+    const key = 'edit' + c.n + '|' + (state.cqUsed || '');
+    if (key === cqKey && !force) return; cqKey = key;
+    const used = (state.cqUsed || '').split('|');
+    if (!cqDraft) { const p = CQ_PRESETS.find(x => !used.includes(x[0])) || CQ_PRESETS[0]; cqDraft = { ans: p[0], hint: p[1], q: toCho(p[0]), manual: false }; }
+    el.innerHTML = `<div class="panel"><h2>⚡ ${c.n + 1}번 문제 준비 · 가장 먼저 [정답]을 누른 사람이 맞히면 +${CQ_PTS}점</h2>
+      <label class="vl">예시 문제 (누르면 채워져요)</label>
+      <div class="vpre">${CQ_PRESETS.map((p, i) => `<button data-cpre="${i}" class="${used.includes(p[0]) ? 'used' : ''}"><b>${toCho(p[0])}</b>${esc(p[0])}</button>`).join('')}</div>
+      <div class="row3"><div><label class="vl">정답 (화면엔 안 보여요)</label><input class="vin" id="cAns" maxlength="20" value="${esc(cqDraft.ans)}"></div>
+        <div><label class="vl">힌트 (선택)</label><input class="vin" id="cHint" maxlength="40" value="${esc(cqDraft.hint)}"></div>
+        <div><label class="vl">초성 (정답에서 자동)</label><input class="vin" id="cQ" maxlength="20" value="${esc(cqDraft.q)}"></div></div>
+      ${cqShowScores ? cqTopHTML() : ''}</div>
+      <div class="stage"><div style="font-size:26px;font-weight:800;color:#dfe6ff">참가자 휴대폰에 [정답] 버튼이 나와요. 먼저 누른 1명이 정답을 외치고, 진행자가 ⭕/❌를 눌러요.</div></div>
+      <div class="bar edit"><button class="big-btn" id="cStart">문제 내기 ▶</button><div style="flex:1"></div>
+        <button class="sbtn" id="cScore">${cqShowScores ? '🏅 점수 숨기기' : '🏅 누적 점수 보기'}</button><button class="sbtn" id="cBack">← 대기 화면으로</button></div>`;
+    el.querySelectorAll('[data-cpre]').forEach(b => b.onclick = () => { const p = CQ_PRESETS[+b.dataset.cpre]; cqDraft = { ans: p[0], hint: p[1], q: toCho(p[0]), manual: false }; renderCq(true); });
+    $('cAns').oninput = e => { cqDraft.ans = e.target.value; if (!cqDraft.manual) { cqDraft.q = toCho(cqDraft.ans); $('cQ').value = cqDraft.q; } };
+    $('cHint').oninput = e => cqDraft.hint = e.target.value;
+    $('cQ').oninput = e => { cqDraft.q = e.target.value; cqDraft.manual = true; };
+    $('cStart').onclick = startCq;
+    $('cScore').onclick = () => { cqShowScores = !cqShowScores; renderCq(true); };
+    $('cBack').onclick = () => db.update(`${R}/state`, { phase: 'lobby' });
+    return;
+  }
+  cqKey = '';
+  const tried = Object.keys(c.tried || {}).filter(id => players[id]);
+  let status = '', bar = '';
+  if (c.stage === 'open') {
+    status = `<div class="status">⚡ 정답을 알면 휴대폰의 <span style="color:#ffe27a">[정답]</span> 버튼!</div>`;
+    bar = `<button class="sbtn" id="cSkip">정답 공개하고 넘어가기</button>`;
+  } else if (c.stage === 'buzzed') {
+    status = `<div class="status"><div class="buzzer">🙋 ${esc(pname(c.buzz))}</div><div style="margin-top:18px">정답을 외쳐 주세요!</div></div>`;
+    bar = `<button class="ox o" id="cO">⭕ 정답</button><button class="ox x" id="cX">❌ 오답</button>`;
+  } else if (c.stage === 'solved') {
+    status = `<div class="ans">${esc(c.ans || '')}</div><div class="status">${c.winner ? `🎉 ${esc(pname(c.winner))} 님 정답! +${CQ_PTS}점` : '정답자 없음'}</div>`;
+    bar = `<button class="big-btn dark" id="cNext" style="font-size:20px">다음 문제 ▶</button><button class="big-btn" id="cToDraw" style="font-size:20px">얼굴 그리기로 🎨</button>`;
+  }
+  el.innerHTML = `<div class="stage"><span class="qn">Q${c.n}</span><div class="cho">${esc(c.q)}</div>${c.hint ? `<div class="hint">💡 ${esc(c.hint)}</div>` : ''}${status}
+    ${tried.length && c.stage !== 'solved' ? `<div class="tried">❌ 기회 쓴 사람: ${tried.map(id => esc(pname(id))).join(', ')}</div>` : ''}</div>
+    <div class="bar"><div style="flex:1"></div>${bar}</div>`;
+  $('cSkip') && ($('cSkip').onclick = () => db.update(`${R}/state/cq`, { stage: 'solved', winner: null, buzz: null }));
+  $('cO') && ($('cO').onclick = async () => { const id = c.buzz; await db.update(`${R}/cscore`, { [id]: (cscore[id] || 0) + CQ_PTS }); await db.update(`${R}/state/cq`, { stage: 'solved', winner: id, buzz: null }); });
+  $('cX') && ($('cX').onclick = async () => { const t = { ...(c.tried || {}), [c.buzz]: true }; await db.remove(`${R}/buzz/${c.n}`); await db.update(`${R}/state/cq`, { stage: 'open', buzz: null, tried: t }); });
+  $('cNext') && ($('cNext').onclick = () => db.update(`${R}/state`, { cq: { n: c.n, stage: 'edit' } }));
+  $('cToDraw') && ($('cToDraw').onclick = () => db.update(`${R}/state`, { phase: 'lobby' }));
+}
+async function startCq() {
+  const ans = (cqDraft.ans || '').trim(), q = (cqDraft.q || '').trim() || toCho(ans), hint = (cqDraft.hint || '').trim();
+  if (!ans && !q) { toast('정답이나 초성을 입력해 주세요'); return; }
+  const n = cqs().n + 1;
+  const used = [...new Set([...(state.cqUsed || '').split('|').filter(Boolean), ans])].join('|');
+  await db.remove(`${R}/buzz/${n}`);
+  await db.update(`${R}/state`, { cq: { n, q, hint, ans, stage: 'open' }, cqUsed: used });
+  cqDraft = null;
+}
+$('cqBtn').onclick = () => db.update(`${R}/state`, { phase: 'chosung', cq: state.cq && state.cq.stage !== 'edit' ? state.cq : { n: cqs().n, stage: 'edit' } });
+
 function tickTimer() {
   if (state.phase !== 'drawing' || !state.endsAt) return;
   const left = Math.max(0, state.endsAt - db.now()); const t = $('timer');
@@ -563,7 +687,7 @@ let headSize = 130;
 function list() { return Object.entries(players).map(([id, p]) => ({ id, ...p })); }
 function onPlayers() {
   const all = list(); const sub = all.filter(p => p.status === 'submitted').length;
-  $('countChip').textContent = state.phase === 'vote' ? `참가 ${all.length}명` : `참가 ${all.length} · 제출 ${sub}`;
+  $('countChip').textContent = (state.phase === 'vote' || state.phase === 'chosung') ? `참가 ${all.length}명` : `참가 ${all.length} · 제출 ${sub}`;
   $('lobbyCount').textContent = all.length;
   // size by crowd
   const W = innerWidth, H = innerHeight - 80; const n = Math.max(all.length, 4);
@@ -1110,7 +1234,7 @@ $('sBots').onclick = async () => {
 };
 async function resetGame() {
   if (!confirm('참가자와 결과를 모두 지우고 처음부터 시작할까요?\n(그림을 남기려면 먼저 📦 그림 저장을 눌러주세요)')) return;
-  await db.remove(`${R}/players`); await db.remove(`${R}/results`); await db.remove(`${R}/live`); await db.remove(`${R}/votes`); await db.remove(`${R}/vscore`); await db.remove(`${R}/rvq`);
+  await db.remove(`${R}/players`); await db.remove(`${R}/results`); await db.remove(`${R}/live`); await db.remove(`${R}/votes`); await db.remove(`${R}/vscore`); await db.remove(`${R}/rvq`); await db.remove(`${R}/buzz`); await db.remove(`${R}/cscore`);
   await db.set(`${R}/state`, { phase: 'lobby', theme: state.theme || DEFAULT_THEME, createdAt: db.now() });
   lastRevealKey = ''; $('settings').classList.add('hidden');
 }
