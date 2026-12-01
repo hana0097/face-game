@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '16';
+window.APP_V = '17';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -115,6 +115,50 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   .oc { width: 23px; height: 23px; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
   .picker-t { font-weight: 800; font-size: 14px; text-align: left; padding-left: 6px; }
   .demo { background: #fff3c4; color: #8a6d00; font-size: 12px; padding: 6px 10px; border-radius: 10px; margin-bottom: 8px; text-align: center; }
+  /* ── 다수결 · 초성 퀴즈 (v17) ── */
+  .gbar { display: flex; justify-content: space-between; align-items: center; margin: 2px 0 16px; }
+  .gchip { background: linear-gradient(180deg, #ffe27a, #f5b301); color: #3a2400; font-weight: 900; border-radius: 999px; padding: 7px 14px; font-size: 14px; }
+  .groom { font-size: 13px; color: var(--muted); font-weight: 700; }
+  .gq { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 4px; }
+  .gq .n { flex: none; background: #1f2a6b; color: #fff; font-weight: 900; border-radius: 10px; padding: 3px 9px; font-size: 14px; margin-top: 4px; }
+  .gq h2 { margin: 0; font-size: 22px; line-height: 1.35; letter-spacing: -.03em; word-break: keep-all; }
+  .gsub { color: var(--muted); font-size: 13.5px; margin: 6px 0 12px; line-height: 1.55; }
+  .gsub b { color: var(--ink); }
+  .gopt { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 2px solid #e7e2f5; background: #fff; border-radius: 18px; padding: 15px 14px; margin: 10px 0; font: inherit; font-size: 16.5px; font-weight: 800; color: var(--ink); overflow: hidden; line-height: 1.4; word-break: keep-all; }
+  .gopt > * { position: relative; z-index: 1; }
+  .gopt .fill { position: absolute; z-index: 0; left: 0; top: 0; bottom: 0; background: #f1eef9; transition: width .8s cubic-bezier(.2,1,.3,1); }
+  .gopt .no { flex: none; width: 30px; height: 30px; border-radius: 50%; background: #efeafe; color: var(--purple); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 15px; }
+  .gopt .tx { flex: 1; }
+  .gopt .ct { font-size: 13.5px; color: var(--muted); white-space: nowrap; font-weight: 800; }
+  .gopt .pick { font-size: 11.5px; font-weight: 900; background: var(--purple); color: #fff; border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
+  .gopt.on { border-color: var(--purple); background: #f6f3ff; }
+  .gopt.on .no { background: var(--purple); color: #fff; }
+  .gopt.win { border-color: #f5b301; }
+  .gopt.win .fill { background: #ffefb8; }
+  .gopt.win .no { background: #f5b301; color: #3a2400; }
+  .gopt:disabled { opacity: 1; color: var(--ink); }
+  .gcard { text-align: center; border-radius: 18px; padding: 16px 14px; margin-top: 12px; font-weight: 800; font-size: 17px; line-height: 1.5; background: #f1eff7; color: var(--ink); word-break: keep-all; }
+  .gcard small { display: block; font-size: 13.5px; color: var(--muted); font-weight: 700; margin-top: 2px; }
+  .gcard.ok { background: #fff4cc; }
+  .gcard.good { background: #e3f6ea; color: #1d7a45; }
+  .gcard.me { background: #fff4cc; box-shadow: inset 0 0 0 3px #f5b301; font-size: 20px; }
+  .gscore { margin: 18px auto 0; width: fit-content; background: #fff; border: 1px solid #e7e2f5; border-radius: 999px; padding: 7px 14px; font-size: 13.5px; color: var(--muted); font-weight: 700; }
+  .gscore b { color: var(--accent); font-size: 16px; margin: 0 2px; }
+  .gwait { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-bottom: 30px; }
+  .gwait .ic { width: 88px; height: 88px; border-radius: 28px; background: #1f2a6b; display: flex; align-items: center; justify-content: center; font-size: 46px; box-shadow: 0 10px 24px rgba(31,42,107,.25); }
+  .gwait h1 { margin: 18px 0 14px; }
+  .gsteps { display: flex; flex-direction: column; gap: 8px; width: 100%; text-align: left; }
+  .gsteps div { background: #fff; border: 1px solid #ece8f7; border-radius: 14px; padding: 11px 14px; font-size: 14.5px; font-weight: 700; display: flex; gap: 10px; align-items: center; }
+  .gsteps b { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #efeafe; color: var(--purple); display: flex; align-items: center; justify-content: center; font-size: 12px; }
+  .chocard { background: #1f2a6b; color: #fff; border-radius: 22px; padding: 18px 14px 18px; text-align: center; margin: 2px 0 4px; box-shadow: 0 10px 24px rgba(31,42,107,.25); }
+  .chocard .n { display: inline-block; background: #f5b301; color: #3a2400; font-weight: 900; border-radius: 10px; padding: 2px 10px; font-size: 13px; }
+  .chocard .ch { font-size: 54px; font-weight: 900; letter-spacing: .1em; line-height: 1.15; margin: 8px 0 4px; word-break: keep-all; }
+  .chocard .ht { font-size: 15px; color: #cdd6ff; font-weight: 700; }
+  .gbuzz { display: block; margin: 22px auto 4px; width: 196px; height: 196px; border-radius: 50%; border: 0; background: radial-gradient(circle at 35% 30%, #ff8a7e, #e5372b); color: #fff; font: inherit; font-size: 42px; font-weight: 900; box-shadow: 0 10px 0 #a3241b, 0 18px 30px rgba(0,0,0,.2); }
+  .gbuzz:active { transform: translateY(6px); box-shadow: 0 4px 0 #a3241b; }
+  .gbuzz small { display: block; font-size: 13px; font-weight: 700; opacity: .9; margin-top: 2px; }
+  .gghost { display: block; width: 100%; margin-top: 10px; border: 1px solid #e7e2f5; background: #fff; border-radius: 14px; padding: 13px; font: inherit; font-weight: 800; font-size: 15px; color: var(--ink); }
+  .gghost.on { background: #efeafe; border-color: var(--purple); color: var(--purple); }
 </style>
 </head>
 <body>
@@ -146,7 +190,9 @@ try { const saved = JSON.parse(store.getItem(STROKE_KEY)); if (saved) { strokes 
 
 const me = () => players?.[pid];
 const banner = () => (DEMO ? '<div class="demo">데모 모드: 같은 브라우저의 탭끼리만 연결돼요</div>' : '');
-const header = () => `${banner()}<div class="brand">🎨 얼굴 그리기 대회 <small>방 ${esc(room)}</small></div><div class="theme">주제: <b>${esc(state.theme || DEFAULT_THEME)}</b></div>`;
+const header = () => (state.phase === 'vote' || state.phase === 'chosung')
+  ? `${banner()}<div class="gbar"><span class="gchip">${state.phase === 'vote' ? '🔔 다수결 골든벨' : '⚡ 초성 퀴즈'}</span><span class="groom">방 ${esc(room)}</span></div>`
+  : `${banner()}<div class="brand">🎨 얼굴 그리기 대회 <small>방 ${esc(room)}</small></div><div class="theme">주제: <b>${esc(state.theme || DEFAULT_THEME)}</b></div>`;
 
 (async () => {
   db = await initDB();
@@ -231,26 +277,28 @@ function renderWait() {
 /* ───────────── 초성 퀴즈 ───────────── */
 function renderCq() {
   const m = me(); const c = state.cq || { stage: 'edit', n: 0 };
-  const sc = `<div class="vscore">내 초성 퀴즈 점수 <b>${cscore[pid] || 0}</b>점</div>`;
+  const sc = `<div class="gscore">내 초성 퀴즈 점수 <b>${cscore[pid] || 0}</b>점</div>`;
   const nm = id => (players[id] && players[id].name) || '누군가';
   if (c.stage === 'edit' || !c.n) {
-    app.innerHTML = `${header()}<div class="center"><div style="font-size:56px">⚡</div><h1>${esc(m.name)}님, 초성 퀴즈!</h1>
-      <p class="sub">대형 화면에 초성이 나오면<br><b>[정답] 버튼을 가장 먼저</b> 누르고 정답을 외쳐요.<br>맞히면 +10점!</p>${sc}</div>`;
+    app.innerHTML = `${header()}<div class="gwait"><div class="ic">⚡</div><h1>${esc(m.name)}님, 초성 퀴즈!</h1>
+      <div class="gsteps"><div><b>1</b>초성이 나오면 [정답] 버튼을 가장 먼저 눌러요</div><div><b>2</b>내 차례가 되면 큰 소리로 정답을 외쳐요</div><div><b>3</b>맞히면 +10점, 틀리면 그 문제는 기회 끝</div></div>${sc}</div>`;
     return;
   }
   const key = c.n + c.stage + (c.buzz || '');
   if (key !== cqLast) { cqPressed = ''; cqLast = key; } // 단계가 바뀌면(오답 후 재오픈 포함) 버튼 다시
+  const tried = !!(c.tried || {})[pid];
   let body = '';
   if (c.stage === 'open') {
-    if ((c.tried || {})[pid]) body = `<div class="cmsg">이번 문제는 기회를 썼어요 😅<br><span style="font-size:16px;color:var(--muted)">다른 사람을 응원해 주세요!</span></div>`;
-    else if (cqPressed === key) body = `<div class="cmsg">눌렀어요! 확인 중… ⏳</div>`;
-    else body = `<button class="buzz" id="buzz">정답</button>`;
+    if (tried) body = `<div class="gcard">이번 문제는 기회를 썼어요 😅<small>다른 사람을 응원해 주세요!</small></div>`;
+    else if (cqPressed === key) body = `<div class="gcard">눌렀어요! 확인 중… ⏳</div>`;
+    else body = `<button class="gbuzz" id="buzz">정답<small>먼저 누른 1명!</small></button>`;
   } else if (c.stage === 'buzzed') {
-    body = c.buzz === pid ? `<div class="cmsg me">🙋 내 차례!<br>큰 소리로 정답을 외치세요!</div>` : `<div class="cmsg">🙋 <b>${esc(nm(c.buzz))}</b> 님이 맞추고 있어요</div>`;
+    body = c.buzz === pid ? `<div class="gcard me">🙋 내 차례!<small>큰 소리로 정답을 외치세요</small></div>`
+      : `<div class="gcard">🙋 <b>${esc(nm(c.buzz))}</b> 님이 맞추고 있어요${tried ? '' : '<small>틀리면 다시 [정답] 버튼이 나와요</small>'}</div>`;
   } else if (c.stage === 'solved') {
-    body = `<div class="cmsg ${c.winner === pid ? 'ok' : ''}">정답: <b>${esc(c.ans || '')}</b><br>${c.winner === pid ? '🎉 정답! +10점' : c.winner ? `🎉 ${esc(nm(c.winner))} 님이 맞혔어요!` : '정답자 없음'}</div>`;
+    body = `<div class="gcard ${c.winner === pid ? 'good' : ''}">정답은 <b>${esc(c.ans || '')}</b><small>${c.winner === pid ? '🎉 정답! +10점' : c.winner ? `🎉 ${esc(nm(c.winner))} 님이 맞혔어요` : '이번 문제는 정답자가 없어요'}</small></div>`;
   }
-  app.innerHTML = `${header()}<div class="cho">${esc(c.q)}</div>${c.hint ? `<div class="chint">💡 ${esc(c.hint)}</div>` : '<div class="chint">&nbsp;</div>'}${body}${sc}`;
+  app.innerHTML = `${header()}<div class="chocard"><span class="n">Q${c.n}</span><div class="ch">${esc(c.q)}</div>${c.hint ? `<div class="ht">💡 ${esc(c.hint)}</div>` : ''}</div>${body}${sc}`;
   const b = document.getElementById('buzz');
   if (b) b.onclick = () => { cqPressed = key; db.set(`${R}/buzz/${c.n}/${pid}`, db.now()); renderCq(); };
 }
@@ -258,16 +306,20 @@ function renderCq() {
 /* ───────────── 다수결 게임 ───────────── */
 function renderVote() {
   const m = me(); const v = state.vote || { stage: 'edit', n: 0 }; const my = myVotes[v.n];
-  const sc = `<div class="vscore">내 다수결 점수 <b>${vscore[pid] || 0}</b>점</div>`;
+  const sc = `<div class="gscore">내 다수결 점수 <b>${vscore[pid] || 0}</b>점</div>`;
   if (v.stage === 'open' || v.stage === 'done') {
-    const done = v.stage === 'done', win = v.win || [], counts = v.counts || [];
-    let html = `${header()}<div class="vq">Q${v.n}. ${esc(v.q)}</div>
-      <div class="vhint">${done ? '결과가 나왔어요!' : '👉 <b>가장 많은 사람이 고를 것 같은 답</b>을 골라요. 마감 전까지 바꿀 수 있어요.<br>🔒 누가 뭘 골랐는지는 공개되지 않아요.'}</div>
-      ${v.opts.map((o, i) => `<button class="vbtn ${my === i ? 'on' : ''} ${done && win.includes(i) ? 'win' : ''}" data-v="${i}" ${done ? 'disabled' : ''}>${done && win.includes(i) ? '👑 ' : ''}${esc(o)}${done ? `<span class="c">${counts[i] || 0}명</span>` : ''}</button>`).join('')}`;
-    if (done) html += my === undefined ? `<div class="vres no">이번 문제는 투표하지 않았어요</div>` : v.tie ? `<div class="vres no">🤝 동점이라 이번 문제는 모두 0점!</div>` : win.includes(my) ? `<div class="vres ok">🎉 다수결 성공! +10점</div>` : `<div class="vres no">아쉽! 다수는 「${win.map(i => esc(v.opts[i])).join(', ')}」</div>`;
-    else if (my !== undefined) html += `<div class="vres no" style="font-size:15px">선택 완료! 🔒 내 답은 공개되지 않아요.<br>대형 화면에서 마감을 기다려요 ⏳</div>`;
-    if (done && !v.revealed) { const asked = !!(rvq[v.n] || {})[pid]; html += `<button class="btn ghost" id="rvq" style="margin-top:10px">${asked ? '🙋 공개 요청함 ✓ (다시 누르면 취소)' : '🙋 칠판 공개해 주세요!'}</button>`; }
-    if (done && v.revealed) html += `<div class="vres no" style="font-size:15px">👀 진행자가 칠판을 공개했어요!</div>`;
+    const done = v.stage === 'done', win = v.win || [], counts = v.counts || [], sum = counts.reduce((a, b) => a + b, 0) || 1;
+    let html = `${header()}<div class="gq"><span class="n">Q${v.n}</span><h2>${esc(v.q)}</h2></div>
+      <div class="gsub">${done ? '결과가 나왔어요! 막대는 전체 응답 비율이에요.' : '👉 <b>가장 많은 사람이 고를 것 같은 답</b>을 골라요.<br>마감 전까지 바꿀 수 있고, 🔒 내 답은 공개되지 않아요.'}</div>
+      ${v.opts.map((o, i) => { const pct = Math.round((counts[i] || 0) / sum * 100), w = done && win.includes(i);
+        return `<button class="gopt ${my === i ? 'on' : ''} ${w ? 'win' : ''}" data-v="${i}" ${done ? 'disabled' : ''}>${done ? `<span class="fill" style="width:${pct}%"></span>` : ''}<span class="no">${w ? '👑' : i + 1}</span><span class="tx">${esc(o)}</span>${my === i ? '<span class="pick">내 선택</span>' : ''}${done ? `<span class="ct">${counts[i] || 0}명 · ${pct}%</span>` : ''}</button>`; }).join('')}`;
+    if (done) html += my === undefined ? `<div class="gcard">이번 문제는 투표하지 않았어요</div>`
+      : v.tie ? `<div class="gcard">🤝 동점이라 이번 문제는 모두 0점!</div>`
+      : win.includes(my) ? `<div class="gcard ok">🎉 다수결 성공! +10점</div>`
+      : `<div class="gcard">아쉽! 다수는 「${win.map(i => esc(v.opts[i])).join(', ')}」<small>다음 문제에서 만회해요</small></div>`;
+    else if (my !== undefined) html += `<div class="gcard">✓ 선택 완료!<small>대형 화면에서 마감을 기다려요 ⏳</small></div>`;
+    if (done && !v.revealed) { const asked = !!(rvq[v.n] || {})[pid]; html += `<button class="gghost ${asked ? 'on' : ''}" id="rvq">${asked ? '🙋 공개 요청함 · 다시 누르면 취소' : '🙋 칠판 공개해 주세요!'}</button>`; }
+    if (done && v.revealed) html += `<div class="gcard">👀 진행자가 칠판을 공개했어요!</div>`;
     app.innerHTML = html + sc;
     const rb = document.getElementById('rvq');
     if (rb) rb.onclick = () => { const asked = !!(rvq[v.n] || {})[pid]; db.set(`${R}/rvq/${v.n}/${pid}`, asked ? null : true); };
@@ -277,8 +329,8 @@ function renderVote() {
     });
     return;
   }
-  app.innerHTML = `${header()}<div class="center"><div style="font-size:56px">🗳️</div><h1>${esc(m.name)}님, 다수결 게임!</h1>
-    <p class="sub">대형 화면에 질문이 나오면<br><b>가장 많은 사람이 고를 것 같은 답</b>을 골라요.<br>다수와 같으면 +10점! (동점이면 0점)</p>${sc}</div>`;
+  app.innerHTML = `${header()}<div class="gwait"><div class="ic">🔔</div><h1>${esc(m.name)}님, 다수결 게임!</h1>
+    <div class="gsteps"><div><b>1</b>대형 화면에 질문이 나와요</div><div><b>2</b>가장 많은 사람이 고를 것 같은 답을 골라요</div><div><b>3</b>다수와 같으면 +10점 (동점이면 0점)</div></div>${sc}</div>`;
 }
 
 /* ───────────── outfit picker ───────────── */
