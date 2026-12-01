@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '13';
+window.APP_V = '14';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -67,11 +67,23 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   #gbbar .vprog { font-size: 22px; font-weight: 800; color: #dfe6ff; }
   #gbbar .vprog b { color: #ffe27a; font-size: 34px; }
   #gbq input.vin { width: 100%; font: inherit; font-size: 19px; font-weight: 700; padding: 10px 12px; border: 2px solid #e6e2f3; border-radius: 12px; }
-  #gbq .vgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  #gbq .vgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
   #gbq .vgrid input { font-size: 16px; padding: 8px 10px; }
   #gbq .vpre { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }
   #gbq .vpre button { border: 0; background: #eceaf6; border-radius: 999px; padding: 6px 11px; font-weight: 700; font-size: 13px; }
   #gbq .vpre button.used { opacity: .45; text-decoration: line-through; }
+  .gbopt.bar { flex: 1 1 320px; display: flex; align-items: center; gap: 8px; background: linear-gradient(90deg, #ffe9a8 var(--p), #f4f1fb var(--p)); }
+  .gbopt.bar.win { background: linear-gradient(90deg, #ffd34d var(--p), #fff1c2 var(--p)); }
+  .gbopt.bar span { margin-left: auto; color: var(--ink); white-space: nowrap; }
+  .ct .cb .on { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .ct .cb .on b { font-size: calc(var(--w) * .26); color: #ffe27a; line-height: 1; }
+  .ct .cb .on small { font-size: calc(var(--w) * .085); font-weight: 800; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .ct .cb .lock { font-size: calc(var(--w) * .2); opacity: .8; }
+  .rvbtn { border: 0; border-radius: 16px; padding: 14px 18px; font-weight: 900; font-size: 18px; background: #fff; color: var(--ink); box-shadow: 0 4px 0 rgba(0,0,0,.25); white-space: nowrap; }
+  .rvbtn b { color: var(--accent); }
+  #gbq .vtop { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-size: 15px; }
+  #gbq .vtop span { background: #f4f1fb; border-radius: 10px; padding: 5px 10px; font-weight: 700; }
+  #gbq .vtop span b { color: var(--accent); margin-left: 4px; }
   #gbq label.vl { display: block; font-weight: 800; margin: 8px 0 4px; font-size: 14px; color: var(--muted); }
   .card { background: #fff; border-radius: 28px; box-shadow: 0 20px 60px rgba(30,60,50,.18); }
   #lobby { position: fixed; left: 50%; top: 52%; transform: translate(-50%, -50%); z-index: 15; padding: 34px 44px; display: flex; gap: 40px; align-items: center; }
@@ -309,7 +321,7 @@ const cfg = {
 };
 const joinURL = () => { const u = new URL('index.html', location.href); u.search = ''; u.searchParams.set('room', room); if (params.has('demo')) u.searchParams.set('demo', '1'); return u.toString(); };
 
-let db, state = {}, players = {}, results = null, live = {}, votes = {}, vscore = {};
+let db, state = {}, players = {}, results = null, live = {}, votes = {}, vscore = {}, rvq = {};
 const $ = id => document.getElementById(id);
 const toast = (msg, ms = 2500) => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); };
 
@@ -343,6 +355,7 @@ function paintQRs() {
   db.on(`${R}/live`, v => { live = v || {}; onPlayers(); });
   db.on(`${R}/votes`, v => { votes = v || {}; if (state.phase === 'vote') renderVote(); });
   db.on(`${R}/vscore`, v => { vscore = v || {}; if (state.phase === 'vote') renderVote(); });
+  db.on(`${R}/rvq`, v => { rvq = v || {}; if (state.phase === 'vote') renderVote(); });
   db.on(`${R}/results`, v => { results = v; if (state.phase === 'results') renderReveal(); });
   paintQRs(); requestAnimationFrame(loop);
   setInterval(tickTimer, 250); setInterval(rotateSpot, 3500); setInterval(randomTalk, 2200);
@@ -404,11 +417,13 @@ $('startBtn').onclick = async () => {
 };
 /* ───────────── 다수결 게임 (그리기 전 워밍업) ───────────── */
 const VOTE_PRESETS = [
-  ['회식 2차로 가장 가고 싶은 곳은?', ['노래방', '호프·치킨', '포차', '카페', '바로 집']],
-  ['금요일 퇴근 후 제일 하고 싶은 것은?', ['술 한잔', '넷플릭스', '운동', '잠', '게임']],
-  ['점심 메뉴 고민될 때 결국 고르는 것은?', ['국밥', '김치찌개', '돈까스', '샐러드', '편의점']],
-  ['연말 보너스 생기면 제일 먼저 할 것은?', ['여행', '저축', '쇼핑', '맛집 투어', '가족 선물']],
-  ['회의가 길어질 때 가장 먼저 드는 생각은?', ['배고프다', '집에 가고 싶다', '커피 마시고 싶다', '내 차례 언제?']],
+  ['다시 태어난다면 어떤 삶을 선택할까?', ['외모는 평범하지만 재산이 100억 있는 삶 💰', '재산은 평범하지만 연예인급 초절정 미남/미녀인 삶 ✨']],
+  ['겨울철 길거리 최강 간식은?', ['팥 붕어빵', '슈크림 붕어빵']],
+  ['잠수 이별 vs 환승 이별, 더 최악은?', ["아무 말 없이 사라지는 '잠수 이별'", "다른 사람과 바람나서 떠나는 '환승 이별'"]],
+  ['급여 vs 워라밸', ['연봉 3배 + 야근, 주말 출근', '현재 연봉 동결 + 주 4일 출근']],
+  ['갑자기 하늘에서 돈이 뚝 떨어진다면?', ['내가 100만원 받기', '절친이 1억 받기']],
+  ['평생 없이 살 수 있는 것은?', ['평생 폰 없이 살기', '평생 친구 없이 폰이랑 살기']],
+  ['출근길 최악의 상황은?', ['지옥철/만원버스에서 1시간 서서 가기 (지각 안 함)', '편하게 앉아서 가지만 15분 지각']],
 ];
 const VOTE_PTS = 10;
 const vs = () => state.vote || { n: 0, stage: 'edit' };
@@ -431,21 +446,23 @@ function fitContestants(n) {
   for (let w = 170; w >= 60; w -= 4) { const cols = Math.max(1, Math.floor((W + 14) / (w + 14))); const rows = Math.ceil(n / cols); if (rows * (w * 1.3 + 40) <= H) return w; }
   return 60;
 }
-let gridKey = '';
+let gridKey = '', flippedN = -1, showScores = false;
 function renderGrid(v) {
   const list = Object.entries(players).sort((a, b) => (a[1].joinedAt || 0) - (b[1].joinedAt || 0));
-  const box = votes[v.n] || {}, win = v.win || [], done = v.stage === 'done', open = v.stage === 'open';
-  const key = JSON.stringify([v.stage, v.n, list.map(([id]) => [id, open ? box[id] !== undefined : box[id], vscore[id] || 0]), innerWidth, innerHeight]);
-  if (key === gridKey) return; const flipNow = done && !gridKey.startsWith(JSON.stringify(['done', v.n]).slice(0, -1)); gridKey = key;
+  const box = votes[v.n] || {}, win = v.win || [], open = v.stage === 'open', rev = v.stage === 'done' && !!v.revealed, done = rev;
+  const hidden = open || (v.stage === 'done' && !rev); // 익명: 공개 전엔 제출 여부만
+  const key = JSON.stringify([v.stage, v.n, rev, list.map(([id, p]) => [id, p.name, hidden ? box[id] !== undefined : box[id]]), innerWidth, innerHeight]);
+  if (key === gridKey) return; gridKey = key;
+  const flipNow = rev && flippedN !== v.n; if (rev) flippedN = v.n;
   const w = fitContestants(list.length);
   $('gbgrid').innerHTML = list.map(([id, p], i) => {
     const a = box[id]; let board = '', cls = '';
     if (open) board = a !== undefined ? '<span class="ok">✔</span>' : '<span class="q">?</span>';
-    else if (done) { board = a !== undefined ? esc(v.opts[a] || '') : '<span class="q">–</span>'; cls = a !== undefined && win.includes(a) ? 'win' : 'lose'; }
-    const sc = vscore[id] || 0;
+    else if (hidden) board = a !== undefined ? '<span class="lock">🔒</span>' : '<span class="q">–</span>';
+    else if (done) { board = a !== undefined ? `<span class="on"><b>${a + 1}번</b><small>${esc(v.opts[a] || '')}</small></span>` : '<span class="q">–</span>'; cls = a !== undefined && win.includes(a) ? 'win' : 'lose'; }
     return `<div class="ct ${cls} ${done ? (flipNow ? 'flip' : '') : 'bob'}" style="--w:${w}px;--d:${(i % 12) * 70}ms">
       <img class="cf" src="${faceOf(id)}" alt=""><div class="cs">${bodySVG(p.outfit)}</div>
-      <div class="cb">${board}</div><div class="cn">${esc(p.name)}${sc ? `<b>${sc}</b>` : ''}</div></div>`;
+      <div class="cb">${board}</div><div class="cn">${esc(p.name)}</div></div>`;
   }).join('') || '<div style="color:#dfe6ff;font-size:22px;font-weight:800">아직 참가자가 없어요. QR로 들어오면 여기 자리가 생겨요!</div>';
 }
 addEventListener('resize', () => { if (state.phase === 'vote') { gridKey = ''; renderGrid(vs()); } });
@@ -458,7 +475,7 @@ function renderVote(force) {
   if (v.stage === 'open') {
     const done = Object.keys(votes[v.n] || {}).filter(id => players[id]).length;
     if (voteKey !== 'open' + v.n) {
-      $('gbq').innerHTML = `<div class="vq"><span class="qn">Q${v.n}</span>${esc(v.q)}</div>
+      gridKey = ''; $('gbq').innerHTML = `<div class="vq"><span class="qn">Q${v.n}</span>${esc(v.q)}</div>
         <div class="vsub">👉 <b>가장 많은 사람이 고를 것 같은 답</b>을 휴대폰에서 골라 칠판에 적어주세요!</div>
         <div class="gbopts">${v.opts.map((o, i) => `<div class="gbopt"><i>${NUM[i]}</i>${esc(o)}</div>`).join('')}</div>`;
     }
@@ -467,16 +484,19 @@ function renderVote(force) {
     voteKey = 'open' + v.n; renderGrid(v); return;
   }
   if (v.stage === 'done') {
-    const counts = v.counts || [], win = v.win || [];
-    if (voteKey !== 'done' + v.n) {
-      $('gbq').innerHTML = `<div class="vq"><span class="qn">Q${v.n}</span>${esc(v.q)}</div>
-        <div class="gbopts">${v.opts.map((o, i) => `<div class="gbopt ${win.includes(i) ? 'win' : ''}"><i>${win.includes(i) ? '👑' : NUM[i]}</i>${esc(o)}<span>${counts[i] || 0}명</span></div>`).join('')}</div>`;
-      bar.innerHTML = `<div class="vprog">${win.length ? `다수 답 <b>${win.map(i => esc(v.opts[i])).join(' · ')}</b> 고른 사람 +${VOTE_PTS}점!` : '아무도 투표하지 않았어요'}</div><div style="flex:1"></div>
-        <button class="big-btn dark" id="vNext" style="font-size:20px">다음 문제 ▶</button><button class="big-btn" id="vToDraw" style="font-size:20px">얼굴 그리기로 넘어가기 🎨</button>`;
-      $('vNext').onclick = () => db.update(`${R}/state`, { vote: { n: v.n, stage: 'edit' } });
-      $('vToDraw').onclick = () => db.update(`${R}/state`, { phase: 'lobby' });
+    const counts = v.counts || [], win = v.win || [], sum = counts.reduce((a, b) => a + b, 0) || 1;
+    const reqs = Object.keys(rvq[v.n] || {}).filter(id => players[id]).length;
+    if (voteKey !== 'done' + v.n + (v.revealed ? 'r' : '')) {
+      gridKey = ''; $('gbq').innerHTML = `<div class="vq"><span class="qn">Q${v.n}</span>${esc(v.q)}</div>
+        <div class="gbopts">${v.opts.map((o, i) => `<div class="gbopt bar ${win.includes(i) ? 'win' : ''}" style="--p:${Math.round((counts[i] || 0) / sum * 100)}%"><i>${win.includes(i) ? '👑' : NUM[i]}</i>${esc(o)}<span>${counts[i] || 0}명 · ${Math.round((counts[i] || 0) / sum * 100)}%</span></div>`).join('')}</div>
+        <div class="vsub" style="margin:10px 0 0">${win.length ? `다수 답을 고른 분들은 휴대폰에서 <b>+${VOTE_PTS}점</b>을 확인하세요!` : '아무도 투표하지 않았어요.'} ${v.revealed ? '' : '🔒 누가 뭘 골랐는지는 비밀이에요.'}</div>`;
     }
-    voteKey = 'done' + v.n; renderGrid(v); return;
+    bar.innerHTML = `${v.revealed ? '<div class="vprog">👀 칠판 공개!</div>' : `<button class="rvbtn" id="vReveal">🙋 칠판 공개하기 <b>· 요청 ${reqs}명</b></button>`}<div style="flex:1"></div>
+      <button class="big-btn dark" id="vNext" style="font-size:20px">다음 문제 ▶</button><button class="big-btn" id="vToDraw" style="font-size:20px">얼굴 그리기로 넘어가기 🎨</button>`;
+    $('vReveal') && ($('vReveal').onclick = () => db.update(`${R}/state/vote`, { revealed: true }));
+    $('vNext').onclick = () => db.update(`${R}/state`, { vote: { n: v.n, stage: 'edit' } });
+    $('vToDraw').onclick = () => db.update(`${R}/state`, { phase: 'lobby' });
+    voteKey = 'done' + v.n + (v.revealed ? 'r' : ''); renderGrid(v); return;
   }
   // edit
   const key = 'edit' + v.n + '|' + (state.voteUsed || '');
@@ -484,24 +504,26 @@ function renderVote(force) {
     voteKey = key;
     const used = (state.voteUsed || '').split('|');
     if (!voteDraft) { const next = VOTE_PRESETS.find(p => !used.includes(p[0])) || VOTE_PRESETS[0]; voteDraft = { q: next[0], opts: next[1].slice() }; }
-    $('gbq').innerHTML = `<h2>🔔 ${v.n + 1}번 문제 준비 · 다수가 고를 것 같은 답을 맞히면 +${VOTE_PTS}점</h2>
+    gridKey = ''; $('gbq').innerHTML = `<h2>🔔 ${v.n + 1}번 문제 준비 · 다수가 고를 것 같은 답을 맞히면 +${VOTE_PTS}점</h2>
       <label class="vl">예시 질문 (누르면 채워져요)</label>
       <div class="vpre">${VOTE_PRESETS.map((p, i) => `<button data-pre="${i}" class="${used.includes(p[0]) ? 'used' : ''}">${esc(p[0])}</button>`).join('')}</div>
       <label class="vl">질문</label><input class="vin" id="vQ" maxlength="40" value="${esc(voteDraft.q)}">
-      <label class="vl">보기 (2~5개, 빈칸은 빠져요)</label>
-      <div class="vgrid">${[0, 1, 2, 3, 4].map(i => `<input class="vin" data-opt="${i}" maxlength="12" value="${esc(voteDraft.opts[i] || '')}">`).join('')}</div>`;
+      <label class="vl">보기 (2~4개, 빈칸은 빠져요)</label>
+      <div class="vgrid">${[0, 1, 2, 3].map(i => `<input class="vin" data-opt="${i}" maxlength="40" placeholder="${i < 2 ? `${i + 1}번 보기` : `${i + 1}번 (선택)`}" value="${esc(voteDraft.opts[i] || '')}">`).join('')}</div>
+      ${showScores ? voteTopHTML() || '<label class="vl">아직 점수를 받은 사람이 없어요.</label>' : ''}`;
     const q = $('gbq');
     q.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => { const p = VOTE_PRESETS[+b.dataset.pre]; voteDraft = { q: p[0], opts: p[1].slice() }; renderVote(true); });
     $('vQ').oninput = e => voteDraft.q = e.target.value;
     q.querySelectorAll('[data-opt]').forEach(inp => inp.oninput = () => voteDraft.opts[+inp.dataset.opt] = inp.value);
-    bar.innerHTML = `<button class="big-btn" id="vStart">문제 내기 ▶</button><div style="flex:1"></div><button class="sbtn" id="vBack">← 대기 화면으로</button>`;
+    bar.innerHTML = `<button class="big-btn" id="vStart">문제 내기 ▶</button><div style="flex:1"></div><button class="sbtn" id="vScore">${showScores ? '🏅 점수 숨기기' : '🏅 누적 점수 보기'}</button><button class="sbtn" id="vBack">← 대기 화면으로</button>`;
+    $('vScore').onclick = () => { showScores = !showScores; renderVote(true); };
     $('vStart').onclick = startVote;
     $('vBack').onclick = () => db.update(`${R}/state`, { phase: 'lobby' });
   }
   renderGrid(v);
 }
 async function startVote() {
-  const q = (voteDraft.q || '').trim(), opts = voteDraft.opts.map(s => (s || '').trim()).filter(Boolean).slice(0, 5);
+  const q = (voteDraft.q || '').trim(), opts = voteDraft.opts.map(s => (s || '').trim()).filter(Boolean).slice(0, 4);
   if (!q) { toast('질문을 입력해 주세요'); return; }
   if (opts.length < 2) { toast('보기를 2개 이상 입력해 주세요'); return; }
   const n = vs().n + 1;
@@ -1087,7 +1109,7 @@ $('sBots').onclick = async () => {
 };
 async function resetGame() {
   if (!confirm('참가자와 결과를 모두 지우고 처음부터 시작할까요?\n(그림을 남기려면 먼저 📦 그림 저장을 눌러주세요)')) return;
-  await db.remove(`${R}/players`); await db.remove(`${R}/results`); await db.remove(`${R}/live`); await db.remove(`${R}/votes`); await db.remove(`${R}/vscore`);
+  await db.remove(`${R}/players`); await db.remove(`${R}/results`); await db.remove(`${R}/live`); await db.remove(`${R}/votes`); await db.remove(`${R}/vscore`); await db.remove(`${R}/rvq`);
   await db.set(`${R}/state`, { phase: 'lobby', theme: state.theme || DEFAULT_THEME, createdAt: db.now() });
   lastRevealKey = ''; $('settings').classList.add('hidden');
 }
