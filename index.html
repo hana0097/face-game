@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '14';
+window.APP_V = '15';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -227,7 +227,7 @@ function renderVote() {
     let html = `${header()}<div class="vq">Q${v.n}. ${esc(v.q)}</div>
       <div class="vhint">${done ? '결과가 나왔어요!' : '👉 <b>가장 많은 사람이 고를 것 같은 답</b>을 골라요. 마감 전까지 바꿀 수 있어요.<br>🔒 누가 뭘 골랐는지는 공개되지 않아요.'}</div>
       ${v.opts.map((o, i) => `<button class="vbtn ${my === i ? 'on' : ''} ${done && win.includes(i) ? 'win' : ''}" data-v="${i}" ${done ? 'disabled' : ''}>${done && win.includes(i) ? '👑 ' : ''}${esc(o)}${done ? `<span class="c">${counts[i] || 0}명</span>` : ''}</button>`).join('')}`;
-    if (done) html += my === undefined ? `<div class="vres no">이번 문제는 투표하지 않았어요</div>` : win.includes(my) ? `<div class="vres ok">🎉 다수결 성공! +10점</div>` : `<div class="vres no">아쉽! 다수는 「${win.map(i => esc(v.opts[i])).join(', ')}」</div>`;
+    if (done) html += my === undefined ? `<div class="vres no">이번 문제는 투표하지 않았어요</div>` : v.tie ? `<div class="vres no">🤝 동점이라 이번 문제는 모두 0점!</div>` : win.includes(my) ? `<div class="vres ok">🎉 다수결 성공! +10점</div>` : `<div class="vres no">아쉽! 다수는 「${win.map(i => esc(v.opts[i])).join(', ')}」</div>`;
     else if (my !== undefined) html += `<div class="vres no" style="font-size:15px">선택 완료! 🔒 내 답은 공개되지 않아요.<br>대형 화면에서 마감을 기다려요 ⏳</div>`;
     if (done && !v.revealed) { const asked = !!(rvq[v.n] || {})[pid]; html += `<button class="btn ghost" id="rvq" style="margin-top:10px">${asked ? '🙋 공개 요청함 ✓ (다시 누르면 취소)' : '🙋 칠판 공개해 주세요!'}</button>`; }
     if (done && v.revealed) html += `<div class="vres no" style="font-size:15px">👀 진행자가 칠판을 공개했어요!</div>`;
@@ -241,7 +241,7 @@ function renderVote() {
     return;
   }
   app.innerHTML = `${header()}<div class="center"><div style="font-size:56px">🗳️</div><h1>${esc(m.name)}님, 다수결 게임!</h1>
-    <p class="sub">대형 화면에 질문이 나오면<br><b>가장 많은 사람이 고를 것 같은 답</b>을 골라요.<br>다수와 같으면 +10점!</p>${sc}</div>`;
+    <p class="sub">대형 화면에 질문이 나오면<br><b>가장 많은 사람이 고를 것 같은 답</b>을 골라요.<br>다수와 같으면 +10점! (동점이면 0점)</p>${sc}</div>`;
 }
 
 /* ───────────── outfit picker ───────────── */
