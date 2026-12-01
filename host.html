@@ -7,7 +7,7 @@ window.PRES = new URLSearchParams(location.search).get('mode') === 'pres';
 if (window.PRES) document.documentElement.classList.add('pres');
 </script>
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '18';
+window.APP_V = '19';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -29,7 +29,7 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   @keyframes blink { 50% { opacity: .55; } }
   .icon { border: 0; background: rgba(255,255,255,.8); width: 44px; height: 44px; border-radius: 12px; font-size: 22px; }
 
-  /* 다수결 골든벨 */
+  /* 다수결 게임 */
   body.gb { background: radial-gradient(1100px 600px at 50% 0%, #2c4fb8, #14205a 60%, #0b1236) !important; }
   body.gb::before { content: ''; position: fixed; inset: 0; background: repeating-conic-gradient(from 0deg at 50% -10%, rgba(255,255,255,.05) 0 6deg, transparent 6deg 18deg); pointer-events: none; }
   body.gb #stage, body.gb #spot { display: none !important; }
@@ -46,21 +46,22 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   .gbopt.win { background: #fff1c2; box-shadow: inset 0 0 0 3px #f5b301; }
   .gbopt span { color: var(--muted); font-size: 17px; margin-left: 8px; }
   #gbgrid { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 10px 14px; overflow: hidden; }
-  .ct { --w: 140px; width: var(--w); display: flex; flex-direction: column; align-items: center; position: relative; }
-  .ct .cf { width: calc(var(--w) * .5); height: calc(var(--w) * .58); object-fit: cover; border-radius: 48% 48% 46% 46%; position: relative; z-index: 1; filter: drop-shadow(0 3px 0 rgba(0,0,0,.2)); }
-  .ct .cs { width: calc(var(--w) * .8); height: calc(var(--w) * .3); margin-top: calc(var(--w) * -.06); overflow: hidden; border-radius: 40% 40% 0 0; }
+  /* 사람 모양: 앞에서부터 [칠판+손] → [얼굴] → [몸통] */
+  .ct { --w: 140px; width: var(--w); height: calc(var(--w) * 1.2 + 34px); position: relative; }
+  .ct .cs { position: absolute; z-index: 1; left: 50%; transform: translateX(-50%); top: calc(var(--w) * .40); width: calc(var(--w) * .86); height: calc(var(--w) * .3); overflow: hidden; }
+  .ct .cf { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); top: 0; width: calc(var(--w) * .56); height: calc(var(--w) * .6); object-fit: cover; border-radius: 48% 48% 46% 46%; filter: drop-shadow(0 3px 0 rgba(0,0,0,.2)); }
   .ct .cs svg { width: 100%; height: auto; display: block; }
-  .ct .cb { position: relative; z-index: 2; width: var(--w); height: calc(var(--w) * .62); margin-top: calc(var(--w) * -.2); background: #2e5b3e; border: calc(var(--w) * .045) solid #b07a43; border-radius: 10px; box-shadow: 0 6px 0 rgba(0,0,0,.3); display: flex; align-items: center; justify-content: center; text-align: center; color: #fbfbf2; font-weight: 900; font-size: calc(var(--w) * .16); line-height: 1.15; padding: 4px; word-break: keep-all; transform-origin: 50% 100%; }
+  .ct .cb { position: absolute; z-index: 3; left: 0; top: calc(var(--w) * .62); width: var(--w); height: calc(var(--w) * .56); background: #2e5b3e; border: calc(var(--w) * .045) solid #b07a43; border-radius: 10px; box-shadow: 0 6px 0 rgba(0,0,0,.3); display: flex; align-items: center; justify-content: center; text-align: center; color: #fbfbf2; font-weight: 900; font-size: calc(var(--w) * .16); line-height: 1.15; padding: 4px; word-break: keep-all; transform-origin: 50% 100%; }
   .ct .cb .q { color: rgba(255,255,255,.35); font-size: calc(var(--w) * .3); }
   .ct .cb .ok { color: #c6f24e; font-size: calc(var(--w) * .28); }
   .ct .cb::before, .ct .cb::after { content: ''; position: absolute; bottom: calc(var(--w) * -.03); width: calc(var(--w) * .14); height: calc(var(--w) * .14); background: #f3d2b3; border-radius: 50%; box-shadow: 0 2px 0 rgba(0,0,0,.2); }
   .ct .cb::before { left: calc(var(--w) * -.08); } .ct .cb::after { right: calc(var(--w) * -.08); }
-  .ct .cn { margin-top: 8px; background: rgba(255,255,255,.92); border-radius: 999px; padding: 3px 10px; font-weight: 800; font-size: calc(var(--w) * .11); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ct .cn { position: absolute; z-index: 3; left: 50%; transform: translateX(-50%); top: calc(var(--w) * 1.18 + 6px); background: rgba(255,255,255,.92); border-radius: 999px; padding: 3px 10px; font-weight: 800; font-size: calc(var(--w) * .11); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ct .cn b { color: var(--accent); margin-left: 3px; }
   .ct.flip .cb { animation: flip .6s cubic-bezier(.3,1.4,.5,1) both; animation-delay: var(--d); }
   @keyframes flip { 0% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
   .ct.win .cb { border-color: #f5b301; box-shadow: 0 0 0 4px #ffe27a, 0 0 26px rgba(255,214,77,.8); }
-  .ct.win::after { content: '+10'; position: absolute; top: 0; right: 0; z-index: 3; background: #ff5a4e; color: #fff; font-weight: 900; font-size: calc(var(--w) * .13); padding: 2px 8px; border-radius: 10px; animation: pop .5s .4s both cubic-bezier(.3,1.6,.5,1); }
+  .ct.win::after { content: '+10'; position: absolute; top: 0; right: 0; z-index: 4; background: #ff5a4e; color: #fff; font-weight: 900; font-size: calc(var(--w) * .13); padding: 2px 8px; border-radius: 10px; animation: pop .5s .4s both cubic-bezier(.3,1.6,.5,1); }
   @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
   .ct.lose { opacity: .5; }
   .ct.bob { animation: bob 2.4s ease-in-out infinite; animation-delay: var(--d); }
@@ -228,6 +229,13 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
     html:not(.pres) #settings .grid { grid-template-columns: 1fr; }
     html:not(.pres) #settings .card { padding: 20px 16px; }
   }
+  .vmode { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .vmode button { border: 2px solid #e6e2f3; background: #fff; border-radius: 12px; padding: 9px 10px; font: inherit; font-weight: 900; font-size: 16px; color: var(--ink); cursor: pointer; }
+  .vmode button small { display: block; font-size: 12px; font-weight: 700; color: var(--muted); }
+  .vmode button.on { border-color: var(--purple); background: #efeafe; color: var(--purple); }
+  .vmode button.on.mi { border-color: #0f9d8a; background: #e2f7f3; color: #0b7a6b; }
+  .mtag { display: inline-block; background: #efeafe; color: var(--purple); border-radius: 999px; padding: 2px 10px; font-size: .9em; font-weight: 900; margin-left: 6px; }
+  .mtag.mi { background: #e2f7f3; color: #0b7a6b; }
   .card { background: #fff; border-radius: 28px; box-shadow: 0 20px 60px rgba(30,60,50,.18); }
   #lobby { position: fixed; left: 50%; top: 52%; transform: translate(-50%, -50%); z-index: 15; padding: 34px 44px; display: flex; gap: 40px; align-items: center; }
   #lobby h1 { font-size: 46px; margin: 0 0 8px; letter-spacing: -.04em; line-height: 1.15; }
@@ -392,7 +400,7 @@ window.HOST_UNLOCK = new Promise(res => {
     <div class="steps">① 휴대폰 카메라로 QR 스캔<br>② 이름·성별 입력 → <b>몸통 이름표</b>로!<br>③ 입을 <b>옷</b> 고르고 잠깐 대기<br>④ 다 함께 <b>게임 시작!</b> 🎉</div>
     <div class="count">참가 <b id="lobbyCount">0</b>명</div>
     <div class="lobbtns" style="margin-top:18px;display:flex;gap:12px;align-items:center">
-      <button class="big-btn dark" id="voteBtn" style="font-size:18px;padding:14px 16px;white-space:nowrap">① 🔔 다수결</button>
+      <button class="big-btn dark" id="voteBtn" style="font-size:18px;padding:14px 16px;white-space:nowrap">① 🔔 다수결 게임</button>
       <button class="big-btn dark" id="cqBtn" style="font-size:18px;padding:14px 16px;white-space:nowrap">② ⚡ 초성 퀴즈</button>
       <button class="big-btn" id="startBtn" title="얼굴 그리기 시작" style="white-space:nowrap;font-size:20px;padding:14px 18px">③ 🎁 마지막 게임 ▶</button>
       <span style="color:var(--muted);font-weight:700;white-space:nowrap" id="timerInfo"></span>
@@ -528,7 +536,7 @@ function onState() {
   const gb = ph === 'vote' || ph === 'chosung';
   document.body.classList.toggle('gb', gb);
   const secret = ph === 'lobby' || gb; // ③ 시작 전까지는 얼굴 그리기를 숨겨요
-  document.querySelector('#top .title').textContent = ph === 'vote' ? '🔔 다수결 골든벨' : ph === 'chosung' ? '⚡ 초성 퀴즈' : secret ? '🎉 워크샵' : '🎨 얼굴 그리기 대회';
+  document.querySelector('#top .title').textContent = ph === 'vote' ? `${MW(vmode()).icon} ${MW(vmode()).name} 게임` : ph === 'chosung' ? '⚡ 초성 퀴즈' : secret ? '🎉 워크샵' : '🎨 얼굴 그리기 대회';
   document.title = secret ? '워크샵 · 진행자 화면' : '얼굴 그리기 대회 · 진행자 화면';
   $('themeChip').style.display = secret ? 'none' : '';
   $('qrMini').classList.toggle('hidden', !(ph === 'drawing' || (ph === 'vote' && vs().stage === 'edit') || (ph === 'chosung' && cqs().stage === 'edit')));
@@ -594,6 +602,9 @@ const VOTE_PRESETS = [
   ['출근길 최악의 상황은?', ['지옥철/만원버스에서 1시간 서서 가기 (지각 안 함)', '편하게 앉아서 가지만 15분 지각']],
 ];
 const VOTE_PTS = 10;
+// 다수결(많은 쪽 승리) / 소수결(적은 쪽 승리) — 진행자가 문제마다 고를 수 있어요
+const vmode = () => ((state.vote && state.vote.stage !== 'edit' && state.vote.mode) || state.voteMode || 'major');
+const MW = m => m === 'minor' ? { name: '소수결', icon: '🔕', most: '가장 적은', grp: '소수' } : { name: '다수결', icon: '🔔', most: '가장 많은', grp: '다수' };
 const vs = () => state.vote || { n: 0, stage: 'edit' };
 let voteDraft = null;
 function voteTally(v) {
@@ -604,14 +615,14 @@ function voteTally(v) {
 function voteTopHTML() {
   const list = Object.entries(players).map(([id, p]) => ({ n: p.name, s: vscore[id] || 0 })).filter(x => x.s > 0).sort((a, b) => b.s - a.s);
   if (!list.length) return '';
-  return `<label class="vl">🏅 다수결 누적 점수 (문제당 ${VOTE_PTS}점)</label><div class="vtop">${list.map(x => `<span>${esc(x.n)}<b>${x.s}</b></span>`).join('')}</div>`;
+  return `<label class="vl">🏅 다수결·소수결 누적 점수 (문제당 ${VOTE_PTS}점)</label><div class="vtop">${list.map(x => `<span>${esc(x.n)}<b>${x.s}</b></span>`).join('')}</div>`;
 }
 const faceCache = new Map();
 const faceOf = id => { if (!faceCache.has(id)) faceCache.set(id, botFace(160)); return faceCache.get(id); };
 const NUM = ['①', '②', '③', '④', '⑤'];
 function fitContestants(n) {
   const g = $('gbgrid'); const W = g.clientWidth || innerWidth - 48, H = g.clientHeight || 400;
-  for (let w = 170; w >= 60; w -= 4) { const cols = Math.max(1, Math.floor((W + 14) / (w + 14))); const rows = Math.ceil(n / cols); if (rows * (w * 1.3 + 40) <= H) return w; }
+  for (let w = 170; w >= 60; w -= 4) { const cols = Math.max(1, Math.floor((W + 14) / (w + 14))); const rows = Math.ceil(n / cols); if (rows * (w * 1.2 + 44) <= H) return w; }
   return 60;
 }
 let gridKey = '', flippedN = -1, showScores = false;
@@ -644,7 +655,7 @@ function renderVote(force) {
     const done = Object.keys(votes[v.n] || {}).filter(id => players[id]).length;
     if (voteKey !== 'open' + v.n) {
       gridKey = ''; $('gbq').innerHTML = `<div class="vq"><span class="qn">Q${v.n}</span>${esc(v.q)}</div>
-        <div class="vsub">👉 <b>가장 많은 사람이 고를 것 같은 답</b>을 휴대폰에서 골라 칠판에 적어주세요!</div>
+        <div class="vsub">👉 <b>${MW(v.mode).most} 사람이 고를 것 같은 답</b>을 휴대폰에서 골라 칠판에 적어주세요! <span class="mtag ${v.mode === 'minor' ? 'mi' : ''}">${MW(v.mode).icon} ${MW(v.mode).name}</span></div>
         <div class="gbopts">${v.opts.map((o, i) => `<div class="gbopt"><i>${NUM[i]}</i>${esc(o)}</div>`).join('')}</div>`;
     }
     bar.innerHTML = `<div class="vprog">칠판 제출 <b>${done}</b> / ${total}명</div><div class="prog"><i style="width:${total ? Math.round(done / total * 100) : 0}%"></i></div><div style="flex:1"></div><button class="big-btn" id="vClose">칠판 들어! 결과 공개 🔔</button>`;
@@ -657,7 +668,7 @@ function renderVote(force) {
     if (voteKey !== 'done' + v.n + (v.revealed ? 'r' : '')) {
       gridKey = ''; $('gbq').innerHTML = `<div class="vq"><span class="qn">Q${v.n}</span>${esc(v.q)}</div>
         <div class="gbopts">${v.opts.map((o, i) => `<div class="gbopt bar ${win.includes(i) ? 'win' : ''}" style="--p:${Math.round((counts[i] || 0) / sum * 100)}%"><i>${win.includes(i) ? '👑' : NUM[i]}</i>${esc(o)}<span>${counts[i] || 0}명 · ${Math.round((counts[i] || 0) / sum * 100)}%</span></div>`).join('')}</div>
-        <div class="vsub" style="margin:10px 0 0">${v.tie ? '🤝 <b>동점!</b> 이번 문제는 아무도 점수를 받지 않아요.' : win.length ? `다수 답을 고른 분들은 휴대폰에서 <b>+${VOTE_PTS}점</b>을 확인하세요!` : '아무도 투표하지 않았어요.'} ${v.revealed ? '' : '🔒 누가 뭘 골랐는지는 비밀이에요.'}</div>`;
+        <div class="vsub" style="margin:10px 0 0">${v.tie ? '🤝 <b>동점!</b> 이번 문제는 아무도 점수를 받지 않아요.' : v.none ? '🙌 <b>모두 같은 답!</b> 소수가 없어서 이번 문제는 0점이에요.' : win.length ? `${MW(v.mode).grp} 답을 고른 분들은 휴대폰에서 <b>+${VOTE_PTS}점</b>을 확인하세요!` : '아무도 투표하지 않았어요.'} ${v.revealed ? '' : '🔒 누가 뭘 골랐는지는 비밀이에요.'}</div>`;
     }
     bar.innerHTML = `${v.revealed ? '<div class="vprog">👀 칠판 공개!</div>' : `<button class="rvbtn" id="vReveal">🙋 칠판 공개하기 <b>· 요청 ${reqs}명</b></button>`}<div style="flex:1"></div>
       <button class="big-btn dark" id="vNext" style="font-size:20px">다음 문제 ▶</button><button class="big-btn" id="vToDraw" style="font-size:20px">다음 게임으로 ▶</button>`;
@@ -668,22 +679,25 @@ function renderVote(force) {
   }
   // edit
   if (PRES) { // 큰 화면엔 다음 문제를 미리 보여주지 않아요
-    const k = 'pedit' + v.n;
-    if (k !== voteKey) { voteKey = k; gridKey = ''; $('gbq').innerHTML = `<div class="vq"><span class="qn">Q${v.n + 1}</span>다음 문제를 준비하고 있어요…</div><div class="vsub" style="margin:8px 0 0">휴대폰을 켜 두세요! 문제가 나오면 <b>가장 많은 사람이 고를 것 같은 답</b>을 골라요 · 다수와 같으면 +${VOTE_PTS}점 (동점이면 0점)</div>`; bar.innerHTML = ''; }
+    const k = 'pedit' + v.n + vmode();
+    if (k !== voteKey) { voteKey = k; gridKey = ''; $('gbq').innerHTML = `<div class="vq"><span class="qn">Q${v.n + 1}</span>다음 문제를 준비하고 있어요…</div><div class="vsub" style="margin:8px 0 0">휴대폰을 켜 두세요! <span class="mtag ${vmode() === 'minor' ? 'mi' : ''}">${MW(vmode()).icon} ${MW(vmode()).name}</span> 문제가 나오면 <b>${MW(vmode()).most} 사람이 고를 것 같은 답</b>을 골라요 · 맞히면 +${VOTE_PTS}점 (동점이면 0점)</div>`; bar.innerHTML = ''; }
     renderGrid(v); return;
   }
-  const key = 'edit' + v.n + '|' + (state.voteUsed || '');
+  const key = 'edit' + v.n + '|' + (state.voteUsed || '') + '|' + vmode();
   if (key !== voteKey || force) {
     voteKey = key;
     const used = (state.voteUsed || '').split('|');
     if (!voteDraft) { const next = VOTE_PRESETS.find(p => !used.includes(p[0])) || VOTE_PRESETS[0]; voteDraft = { q: next[0], opts: next[1].slice() }; }
-    gridKey = ''; $('gbq').innerHTML = `<div class="setup"><div><h2 class="sh">🔔 ${v.n + 1}번 문제 준비</h2><div class="ssub">다수가 고를 것 같은 답을 맞히면 +${VOTE_PTS}점 · 동점이면 0점</div>
+    gridKey = ''; $('gbq').innerHTML = `<div class="setup"><div><h2 class="sh">${MW(vmode()).icon} ${v.n + 1}번 문제 준비</h2><div class="ssub">${MW(vmode()).most} 사람이 고를 것 같은 답을 맞히면 +${VOTE_PTS}점 · 동점이면 0점</div>
         <div class="qlist">${VOTE_PRESETS.map((p, i) => `<button data-pre="${i}" class="${p[0] === voteDraft.q ? 'sel' : ''} ${used.includes(p[0]) ? 'used' : ''}"><span class="k">${used.includes(p[0]) ? '✓' : i + 1}</span><span>${esc(p[0])}</span></button>`).join('')}</div></div>
-      <div class="sform"><label class="vl">질문</label><input class="vin" id="vQ" maxlength="40" value="${esc(voteDraft.q)}">
+      <div class="sform"><label class="vl">게임 방식 (이번 문제)</label>
+        <div class="vmode"><button data-mode="major" class="${vmode() === 'major' ? 'on' : ''}">🔔 다수결<small>많이 고른 쪽이 승리</small></button><button data-mode="minor" class="${vmode() === 'minor' ? 'on mi' : ''}">🔕 소수결<small>적게 고른 쪽이 승리</small></button></div>
+        <label class="vl">질문</label><input class="vin" id="vQ" maxlength="40" value="${esc(voteDraft.q)}">
         <label class="vl">보기 (2~4개, 빈칸은 빠져요)</label>
         <div class="vgrid">${[0, 1, 2, 3].map(i => `<input class="vin" data-opt="${i}" maxlength="40" placeholder="${i < 2 ? `${i + 1}번 보기` : `${i + 1}번 (선택)`}" value="${esc(voteDraft.opts[i] || '')}">`).join('')}</div>
         ${showScores ? voteTopHTML() || '<label class="vl">아직 점수를 받은 사람이 없어요.</label>' : ''}</div></div>`;
     const q = $('gbq');
+    q.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => db.update(`${R}/state`, { voteMode: b.dataset.mode }));
     q.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => { const p = VOTE_PRESETS[+b.dataset.pre]; voteDraft = { q: p[0], opts: p[1].slice() }; renderVote(true); });
     $('vQ').oninput = e => voteDraft.q = e.target.value;
     q.querySelectorAll('[data-opt]').forEach(inp => inp.oninput = () => voteDraft.opts[+inp.dataset.opt] = inp.value);
@@ -700,7 +714,7 @@ async function startVote() {
   if (opts.length < 2) { toast('보기를 2개 이상 입력해 주세요'); return; }
   const n = vs().n + 1;
   const used = [...new Set([...(state.voteUsed || '').split('|').filter(Boolean), q])].join('|');
-  await db.update(`${R}/state`, { vote: { n, q, opts, stage: 'open' }, voteUsed: used });
+  await db.update(`${R}/state`, { vote: { n, q, opts, stage: 'open', mode: state.voteMode || 'major' }, voteUsed: used });
   // 리허설용: 테스트 참가자는 무작위로 투표
   const bots = Object.keys(players).filter(id => id.startsWith('bot'));
   if (bots.length) { const up = {}; bots.forEach(id => up[id] = Math.floor(Math.random() * opts.length)); await db.update(`${R}/votes/${n}`, up); }
@@ -708,12 +722,17 @@ async function startVote() {
 }
 async function closeVote() {
   const v = vs(); const { counts, box } = voteTally(v);
-  const max = Math.max(...counts); const top = max > 0 ? counts.map((c, i) => (c === max ? i : -1)).filter(i => i >= 0) : [];
+  let top = [], none = false;
+  if ((v.mode || 'major') === 'minor') { // 소수결: 표가 1개 이상인 보기 중 가장 적은 쪽
+    const live = counts.map((c, i) => (c > 0 ? i : -1)).filter(i => i >= 0);
+    if (live.length === 1) none = true; // 모두 같은 답 → 소수가 없음
+    else if (live.length > 1) { const min = Math.min(...live.map(i => counts[i])); top = live.filter(i => counts[i] === min); }
+  } else { const max = Math.max(...counts); top = max > 0 ? counts.map((c, i) => (c === max ? i : -1)).filter(i => i >= 0) : []; }
   const tie = top.length > 1; const win = tie ? [] : top; // 동점이면 아무도 점수 없음
   const up = {};
   Object.entries(box).forEach(([id, i]) => { if (players[id] && win.includes(i)) up[id] = (vscore[id] || 0) + VOTE_PTS; });
   if (Object.keys(up).length) await db.update(`${R}/vscore`, up);
-  await db.update(`${R}/state`, { vote: { ...v, stage: 'done', counts, win, tie } });
+  await db.update(`${R}/state`, { vote: { ...v, stage: 'done', counts, win, tie, none } });
 }
 $('voteBtn').onclick = () => db.update(`${R}/state`, { phase: 'vote', vote: state.vote && state.vote.stage === 'open' ? state.vote : { n: vs().n, stage: 'edit' } });
 
