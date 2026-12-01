@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '22';
+window.APP_V = '23';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -152,7 +152,7 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   .gsteps b { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #efeafe; color: var(--purple); display: flex; align-items: center; justify-content: center; font-size: 12px; }
   .chocard { background: #1f2a6b; color: #fff; border-radius: 22px; padding: 18px 14px 18px; text-align: center; margin: 2px 0 4px; box-shadow: 0 10px 24px rgba(31,42,107,.25); }
   .chocard .n { display: inline-block; background: #f5b301; color: #3a2400; font-weight: 900; border-radius: 10px; padding: 2px 10px; font-size: 13px; }
-  .chocard .ch { font-size: min(40px, 9.4vw); font-weight: 900; letter-spacing: .06em; line-height: 1.15; margin: 8px 0 4px; word-break: break-all; text-wrap: balance; }
+  .chocard .ch { font-size: min(40px, 9.4vw); font-weight: 900; letter-spacing: .06em; line-height: 1.15; margin: 8px 0 4px; white-space: nowrap; }
   .chocard .ht { font-size: 15px; color: #cdd6ff; font-weight: 700; }
   .gbuzz { display: block; margin: 22px auto 4px; width: 196px; height: 196px; border-radius: 50%; border: 0; background: radial-gradient(circle at 35% 30%, #ff8a7e, #e5372b); color: #fff; font: inherit; font-size: 42px; font-weight: 900; box-shadow: 0 10px 0 #a3241b, 0 18px 30px rgba(0,0,0,.2); }
   .gbuzz:active { transform: translateY(6px); box-shadow: 0 4px 0 #a3241b; }
@@ -317,7 +317,7 @@ function renderCq() {
     body = `<div class="gcard ${c.winner === pid ? 'good' : ''}">정답은 <b>${esc(c.ans || '')}</b><small>${c.winner === pid ? `🎉 정답! +${c.pts || 10}점` : c.winner ? `🎉 ${esc(nm(c.winner))} 님이 맞혔어요` : '이번 문제는 정답자가 없어요'}</small></div>`;
   }
   const L = Array.from(c.q || '').length;
-  app.innerHTML = `${header()}<div class="chocard"><span class="n">Q${c.n}</span>${(c.pts || 10) > 10 ? `<span class="n" style="margin-left:6px">⭐ 스페셜 +${c.pts}점</span>` : ''}<div class="ch">${esc(c.q)}</div>${c.hint ? `<div class="ht">💡 ${esc(c.hint)}</div>` : ''}</div>${body}${sc}`;
+  app.innerHTML = `${header()}<div class="chocard"><span class="n">Q${c.n}</span>${(c.pts || 10) > 10 ? `<span class="n" style="margin-left:6px">⭐ 스페셜 +${c.pts}점</span>` : ''}<div class="ch">${Array.from(c.q || '').reduce((s, ch, i) => s + (i && i % 7 === 0 ? '<br>' : '') + esc(ch), '')}</div>${c.hint ? `<div class="ht">💡 ${esc(c.hint)}</div>` : ''}</div>${body}${sc}`;
   const b = document.getElementById('buzz');
   if (b) b.onclick = () => { cqPressed = key; db.set(`${R}/buzz/${c.n}/${pid}`, db.now()); renderCq(); };
 }
