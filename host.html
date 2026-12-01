@@ -7,7 +7,7 @@ window.PRES = new URLSearchParams(location.search).get('mode') === 'pres';
 if (window.PRES) document.documentElement.classList.add('pres');
 </script>
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '23';
+window.APP_V = '24';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -765,8 +765,8 @@ $('voteBtn').onclick = () => db.update(`${R}/state`, { phase: 'vote', vote: stat
 /* ───────────── 초성 퀴즈 (버저) ───────────── */
 // [주제, 정답, 초성(읽는 소리 기준), 점수배율]
 const CQ_PRESETS = [
-  ['간식', '탱크보이', 'ㅌㅋㅂㅇ'], ['간식', '생귤탱귤감귤', 'ㅅㄱㅌㄱㄱㄱ'], ['간식', '구구크러스터', 'ㄱㄱㅋㄹㅅㅌ'], ['간식', '양파링', 'ㅇㅍㄹ'],
-  ['간식', '고구마깡', 'ㄱㄱㅁㄲ'], ['간식', '칸쵸', 'ㅋㅊ'], ['간식', '콕콕콕 라면볶이', 'ㅋㅋㅋㄹㅁㅂㅇ'], ['간식', '김치왕뚜껑', 'ㄱㅊㅇㄸㄲ'],
+  ['간식, 먹거리', '탱크보이', 'ㅌㅋㅂㅇ'], ['간식, 먹거리', '생귤탱귤감귤', 'ㅅㄱㅌㄱㄱㄱ'], ['간식, 먹거리', '구구크러스터', 'ㄱㄱㅋㄹㅅㅌ'], ['간식, 먹거리', '양파링', 'ㅇㅍㄹ'],
+  ['간식, 먹거리', '고구마깡', 'ㄱㄱㅁㄲ'], ['간식, 먹거리', '칸쵸', 'ㅋㅊ'], ['간식, 먹거리', '콕콕콕 라면볶이', 'ㅋㅋㅋㄹㅁㅂㅇ'], ['간식, 먹거리', '김치왕뚜껑', 'ㄱㅊㅇㄸㄲ'],
   ['드라마', '사랑의 불시착', 'ㅅㄹㅇㅂㅅㅊ'], ['드라마', '슬기로운 의사생활', 'ㅅㄱㄹㅇㅇㅅㅅㅎ'], ['드라마', '눈물의 여왕', 'ㄴㅁㅇㅇㅇ'], ['드라마', '펜트하우스', 'ㅍㅌㅎㅇㅅ'],
   ['드라마', '오징어 게임', 'ㅇㅈㅇㄱㅇ'], ['드라마', '부부의 세계', 'ㅂㅂㅇㅅㄱ'], ['드라마', '이상한 변호사 우영우', 'ㅇㅅㅎㅂㅎㅅㅇㅇㅇ'], ['드라마', '더 글로리', 'ㄷㄱㄹㄹ'],
   ['드라마', '괜찮아 사랑이야', 'ㄱㅊㅇㅅㄹㅇㅇ'], ['드라마', '응답하라 1988', 'ㅇㄷㅎㄹㅇㄱㅍㅍ'], ['드라마', '낭만닥터 김사부', 'ㄴㅁㄷㅌㄱㅅㅂ'],
