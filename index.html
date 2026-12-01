@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '17';
+window.APP_V = '18';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
 }).catch(() => {});
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>얼굴 그리기 대회</title>
+<title>워크샵</title>
 <link rel="stylesheet" href="shared.css?v=4">
 <style>
   body { background: #f4f1fb; overscroll-behavior: none; }
@@ -158,6 +158,11 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   .gbuzz:active { transform: translateY(6px); box-shadow: 0 4px 0 #a3241b; }
   .gbuzz small { display: block; font-size: 13px; font-weight: 700; opacity: .9; margin-top: 2px; }
   .gghost { display: block; width: 100%; margin-top: 10px; border: 1px solid #e7e2f5; background: #fff; border-radius: 14px; padding: 13px; font: inherit; font-weight: 800; font-size: 15px; color: var(--ink); }
+  .glabel { font-size: 13px; font-weight: 800; color: var(--muted); margin: 12px 0 6px; }
+  .gender { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .gender button { border: 2px solid #e7e2f5; background: #fff; border-radius: 14px; padding: 13px; font: inherit; font-weight: 800; font-size: 16px; color: var(--ink); }
+  .gender button.on { border-color: var(--purple); background: #f6f3ff; color: var(--purple); }
+  .gwarn { color: var(--accent); font-size: 13px; font-weight: 800; min-height: 18px; margin: 6px 0 2px; }
   .gghost.on { background: #efeafe; border-color: var(--purple); color: var(--purple); }
 </style>
 </head>
@@ -190,8 +195,10 @@ try { const saved = JSON.parse(store.getItem(STROKE_KEY)); if (saved) { strokes 
 
 const me = () => players?.[pid];
 const banner = () => (DEMO ? '<div class="demo">데모 모드: 같은 브라우저의 탭끼리만 연결돼요</div>' : '');
-const header = () => (state.phase === 'vote' || state.phase === 'chosung')
-  ? `${banner()}<div class="gbar"><span class="gchip">${state.phase === 'vote' ? '🔔 다수결 골든벨' : '⚡ 초성 퀴즈'}</span><span class="groom">방 ${esc(room)}</span></div>`
+const SECRET = ['lobby', 'vote', 'chosung']; // 얼굴 그리기 시작 전에는 '워크샵'으로만 보여요
+const isSecret = () => SECRET.includes(state.phase || 'lobby');
+const header = () => isSecret()
+  ? `${banner()}<div class="gbar"><span class="gchip">${state.phase === 'vote' ? '🔔 다수결 골든벨' : state.phase === 'chosung' ? '⚡ 초성 퀴즈' : '🎉 워크샵'}</span><span class="groom">방 ${esc(room)}</span></div>`
   : `${banner()}<div class="brand">🎨 얼굴 그리기 대회 <small>방 ${esc(room)}</small></div><div class="theme">주제: <b>${esc(state.theme || DEFAULT_THEME)}</b></div>`;
 
 (async () => {
@@ -208,6 +215,7 @@ const header = () => (state.phase === 'vote' || state.phase === 'chosung')
 let autoSent = false;
 function render(fromPlayers) {
   const phase = state.phase || 'lobby';
+  document.title = isSecret() ? '워크샵' : '얼굴 그리기 대회';
   const m = me();
   // host closed the round while I was still drawing → send what I have (full size)
   if (m && (phase === 'judging' || phase === 'results') && m.status !== 'submitted' && strokes.length && !autoSent) {
@@ -244,16 +252,22 @@ function renderJoin() {
     <h1>반가워요! 👋</h1>
     <p class="sub">이름을 입력하면 아바타 몸통에 이름표로 붙어요.<br><b style="color:var(--accent)">이름은 변경할 수 없으니 신중하게 써주세요.</b></p>
     <input class="field" id="name" maxlength="8" placeholder="이름 (최대 8자)" autocomplete="off">
+    <div class="glabel">성별</div>
+    <div class="gender"><button data-g="m">👨 남성</button><button data-g="f">👩 여성</button></div>
+    <div class="gwarn" id="gwarn"></div>
     <button class="btn" id="go">입장하기</button>`;
   const inp = document.getElementById('name');
+  let gender = '';
+  app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { gender = b.dataset.g; app.querySelectorAll('[data-g]').forEach(x => x.classList.toggle('on', x === b)); document.getElementById('gwarn').textContent = ''; });
   const go = async () => {
     const name = inp.value.trim();
     if (!name) { inp.focus(); return; }
+    if (!gender) { document.getElementById('gwarn').textContent = '성별을 골라주세요'; return; }
     document.getElementById('go').disabled = true;
     pid = uid(); store.setItem(PID_KEY, pid);
     strokes = []; store.removeItem(STROKE_KEY);
     myVotes = {}; store.removeItem(`facegame-votes-${room}`);
-    await db.set(`${R}/players/${pid}`, { name, status: 'drawing', joinedAt: db.now(), outfit: tool.outfit });
+    await db.set(`${R}/players/${pid}`, { name, gender, status: 'drawing', joinedAt: db.now(), outfit: tool.outfit });
   };
   document.getElementById('go').onclick = go;
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
@@ -268,7 +282,7 @@ function renderWait() {
   app.innerHTML = `${header()}<div class="center">
     <div class="mini bounce" id="waitAv"><div class="av">${avatarHTML({ name: m.name, outfit: tool.outfit })}</div></div>
     <h1>${esc(m.name)}님 입장 완료!</h1>
-    <p class="sub">진행자가 시작하면 바로 그릴 수 있어요.<br>그동안 입을 옷을 골라보세요 👕</p>
+    <p class="sub">곧 게임이 시작돼요! 🎉<br>그동안 입을 옷을 골라보세요 👕</p>
     ${pickerHTML()}</div>`;
   bindPicker(() => { const w = document.getElementById('waitAv'); if (w) w.innerHTML = `<div class="av">${avatarHTML({ name: me().name, outfit: tool.outfit })}</div>`; });
   syncOutfit();
