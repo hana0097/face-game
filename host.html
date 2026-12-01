@@ -7,7 +7,7 @@ window.PRES = new URLSearchParams(location.search).get('mode') === 'pres';
 if (window.PRES) document.documentElement.classList.add('pres');
 </script>
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '22';
+window.APP_V = '23';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -112,7 +112,7 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   #cq .vpre button.used { opacity: .45; text-decoration: line-through; }
   #cq .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fff; }
   /* 긴 초성은 글자 크기 그대로, 줄을 고르게 나눠 보여줘요 */
-  #cq .cho, .pvc { word-break: break-all; text-wrap: balance; max-width: 94%; margin-left: auto; margin-right: auto; }
+  #cq .cho, .pvc { white-space: nowrap; }
   #cq .qn { background: #f5b301; color: #3a2400; border-radius: 14px; padding: 4px 16px; font-size: 26px; font-weight: 900; }
   #cq .cho { font-size: clamp(70px, 10.2vw, 160px); font-weight: 900; letter-spacing: .08em; line-height: 1.05; margin: 12px 0 6px; text-shadow: 0 8px 0 rgba(0,0,0,.25); }
   #cq .hint { font-size: 30px; font-weight: 800; color: #dfe6ff; }
@@ -778,6 +778,7 @@ const cqFromPreset = p => ({ ans: p[1], hint: `주제: ${p[0]}`, q: p[2], manual
 const pvFit = q => `font-size:min(58px, ${(88 / Math.max(1, Array.from(q || '').length * 1.18)).toFixed(2)}cqw)`;
 const choFit = (q, vw, px) => `font-size:min(${px}px, ${vw}vw, ${Math.max(3, 86 / Math.max(1, Array.from(q || '').length * 1.18)).toFixed(2)}vw)`; // 긴 초성도 한 줄에
 const CQ_PTS = 10;
+const choLines = q => { const a = Array.from(q || ''); const out = []; for (let i = 0; i < a.length; i += 7) out.push(esc(a.slice(i, i + 7).join(''))); return out.join('<br>'); }; // 한 줄에 7글자
 const CQ_RETRY = 2; // 틀린 사람은 다른 사람이 2번 더 틀리면 다시 [정답] 기회
 const cqLeft = (c, id) => { const t = (c.tried || {})[id]; if (t === undefined || t === null) return 0; if (t === true) return 99; return Math.max(0, CQ_RETRY - ((c.wrongs || 0) - t)); };
 const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
@@ -819,12 +820,12 @@ function renderCq(force) {
         <label class="vl">힌트 (선택)</label><input class="vin" id="cHint" maxlength="40" value="${esc(cqDraft.hint)}">
         <label class="spchk"><input type="checkbox" id="cSp" ${cqDraft.pts > CQ_PTS ? 'checked' : ''}> ⭐ 스페셜 문제 (점수 ×5 = ${CQ_PTS * 5}점)</label>
         <label class="vl">미리보기 · 대형 화면과 휴대폰에 이렇게 나와요</label>
-        <div class="pv"><div class="pvc" id="pvC">${esc(cqDraft.q)}</div><div class="pvh" id="pvH">${cqDraft.hint ? '💡 ' + esc(cqDraft.hint) : ''}</div></div>
+        <div class="pv"><div class="pvc" id="pvC">${choLines(cqDraft.q)}</div><div class="pvh" id="pvH">${cqDraft.hint ? '💡 ' + esc(cqDraft.hint) : ''}</div></div>
         ${cqShowScores ? cqTopHTML() : ''}</div></div></div>
       <div class="stage"><div class="flow"><span>① 문제 내기</span>→<span>② 휴대폰 [정답] 버저</span>→<span>③ 진행자 ⭕ / ❌</span></div></div>
       <div class="bar edit"><button class="big-btn" id="cStart">문제 내기 ▶</button><div style="flex:1"></div>
         <button class="sbtn" id="cScore">${cqShowScores ? '🏅 점수 숨기기' : '🏅 누적 점수 보기'}</button><button class="sbtn" id="cBack">← 대기 화면으로</button></div>`;
-    const pv = () => { $('pvC').textContent = cqDraft.q; $('pvH').textContent = cqDraft.hint ? '💡 ' + cqDraft.hint : ''; };
+    const pv = () => { $('pvC').innerHTML = choLines(cqDraft.q); $('pvH').textContent = cqDraft.hint ? '💡 ' + cqDraft.hint : ''; };
     el.querySelectorAll('[data-cpre]').forEach(b => b.onclick = () => { cqDraft = cqFromPreset(CQ_PRESETS[+b.dataset.cpre]); renderCq(true); });
     $('cSp').onchange = e => { cqDraft.pts = e.target.checked ? CQ_PTS * 5 : CQ_PTS; };
     $('cAns').oninput = e => { cqDraft.ans = e.target.value; cqDraft.manual = false; if (!cqDraft.manual) { cqDraft.q = toCho(cqDraft.ans); $('cQ').value = cqDraft.q; } pv(); };
@@ -850,7 +851,7 @@ function renderCq(force) {
     status = `<div class="ans">${esc(c.ans || '')}</div>${c.winner ? `<div class="win">🎉 ${esc(pname(c.winner))} 님 정답! +${pts}점</div>` : '<div class="status">이번 문제는 정답자가 없어요</div>'}`;
     bar = `<button class="big-btn dark" id="cNext" style="font-size:20px">다음 문제 ▶</button><button class="big-btn" id="cToDraw" style="font-size:20px">다음 게임으로 ▶</button>`;
   }
-  el.innerHTML = `<div class="stage"><span class="qn">Q${c.n}</span>${pts > CQ_PTS ? `<div class="spbadge">⭐ 스페셜 문제! 맞히면 +${pts}점</div>` : ''}<div class="cho">${esc(c.q)}</div>${c.hint ? `<div class="hint">💡 ${esc(c.hint)}</div>` : ''}${status}
+  el.innerHTML = `<div class="stage"><span class="qn">Q${c.n}</span>${pts > CQ_PTS ? `<div class="spbadge">⭐ 스페셜 문제! 맞히면 +${pts}점</div>` : ''}<div class="cho">${choLines(c.q)}</div>${c.hint ? `<div class="hint">💡 ${esc(c.hint)}</div>` : ''}${status}
     ${tried.length && c.stage !== 'solved' ? `<div class="tried">⏳ 잠깐 쉬는 사람: ${tried.map(id => `${esc(pname(id))}${cqLeft(c, id) < 9 ? ` (${cqLeft(c, id)}명 더 틀리면 복귀)` : ''}`).join(', ')}</div>` : ''}</div>
     <div class="bar"><div style="flex:1"></div>${bar}</div>`;
   $('cSkip') && ($('cSkip').onclick = () => db.update(`${R}/state/cq`, { stage: 'solved', winner: null, buzz: null }));
