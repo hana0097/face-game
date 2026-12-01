@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '18';
+window.APP_V = '19';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -195,10 +195,12 @@ try { const saved = JSON.parse(store.getItem(STROKE_KEY)); if (saved) { strokes 
 
 const me = () => players?.[pid];
 const banner = () => (DEMO ? '<div class="demo">데모 모드: 같은 브라우저의 탭끼리만 연결돼요</div>' : '');
+const vmode = () => ((state.vote && state.vote.stage !== 'edit' && state.vote.mode) || state.voteMode || 'major');
+const MW = m => m === 'minor' ? { name: '소수결', icon: '🔕', most: '가장 적은', grp: '소수' } : { name: '다수결', icon: '🔔', most: '가장 많은', grp: '다수' };
 const SECRET = ['lobby', 'vote', 'chosung']; // 얼굴 그리기 시작 전에는 '워크샵'으로만 보여요
 const isSecret = () => SECRET.includes(state.phase || 'lobby');
 const header = () => isSecret()
-  ? `${banner()}<div class="gbar"><span class="gchip">${state.phase === 'vote' ? '🔔 다수결 골든벨' : state.phase === 'chosung' ? '⚡ 초성 퀴즈' : '🎉 워크샵'}</span><span class="groom">방 ${esc(room)}</span></div>`
+  ? `${banner()}<div class="gbar"><span class="gchip">${state.phase === 'vote' ? `${MW(vmode()).icon} ${MW(vmode()).name} 게임` : state.phase === 'chosung' ? '⚡ 초성 퀴즈' : '🎉 워크샵'}</span><span class="groom">방 ${esc(room)}</span></div>`
   : `${banner()}<div class="brand">🎨 얼굴 그리기 대회 <small>방 ${esc(room)}</small></div><div class="theme">주제: <b>${esc(state.theme || DEFAULT_THEME)}</b></div>`;
 
 (async () => {
@@ -320,17 +322,19 @@ function renderCq() {
 /* ───────────── 다수결 게임 ───────────── */
 function renderVote() {
   const m = me(); const v = state.vote || { stage: 'edit', n: 0 }; const my = myVotes[v.n];
-  const sc = `<div class="gscore">내 다수결 점수 <b>${vscore[pid] || 0}</b>점</div>`;
+  const sc = `<div class="gscore">내 다수결 게임 점수 <b>${vscore[pid] || 0}</b>점</div>`;
+  const mw = MW(vmode());
   if (v.stage === 'open' || v.stage === 'done') {
     const done = v.stage === 'done', win = v.win || [], counts = v.counts || [], sum = counts.reduce((a, b) => a + b, 0) || 1;
     let html = `${header()}<div class="gq"><span class="n">Q${v.n}</span><h2>${esc(v.q)}</h2></div>
-      <div class="gsub">${done ? '결과가 나왔어요! 막대는 전체 응답 비율이에요.' : '👉 <b>가장 많은 사람이 고를 것 같은 답</b>을 골라요.<br>마감 전까지 바꿀 수 있고, 🔒 내 답은 공개되지 않아요.'}</div>
+      <div class="gsub">${done ? '결과가 나왔어요! 막대는 전체 응답 비율이에요.' : `👉 <b>${mw.most} 사람이 고를 것 같은 답</b>을 골라요 (${mw.icon} ${mw.name}).<br>`+'마감 전까지 바꿀 수 있고, 🔒 내 답은 공개되지 않아요.'}</div>
       ${v.opts.map((o, i) => { const pct = Math.round((counts[i] || 0) / sum * 100), w = done && win.includes(i);
         return `<button class="gopt ${my === i ? 'on' : ''} ${w ? 'win' : ''}" data-v="${i}" ${done ? 'disabled' : ''}>${done ? `<span class="fill" style="width:${pct}%"></span>` : ''}<span class="no">${w ? '👑' : i + 1}</span><span class="tx">${esc(o)}</span>${my === i ? '<span class="pick">내 선택</span>' : ''}${done ? `<span class="ct">${counts[i] || 0}명 · ${pct}%</span>` : ''}</button>`; }).join('')}`;
     if (done) html += my === undefined ? `<div class="gcard">이번 문제는 투표하지 않았어요</div>`
       : v.tie ? `<div class="gcard">🤝 동점이라 이번 문제는 모두 0점!</div>`
-      : win.includes(my) ? `<div class="gcard ok">🎉 다수결 성공! +10점</div>`
-      : `<div class="gcard">아쉽! 다수는 「${win.map(i => esc(v.opts[i])).join(', ')}」<small>다음 문제에서 만회해요</small></div>`;
+      : v.none ? `<div class="gcard">🙌 모두 같은 답! 소수가 없어서 0점이에요</div>`
+      : win.includes(my) ? `<div class="gcard ok">🎉 ${mw.name} 성공! +10점</div>`
+      : `<div class="gcard">아쉽! ${mw.grp}는 「${win.map(i => esc(v.opts[i])).join(', ')}」<small>다음 문제에서 만회해요</small></div>`;
     else if (my !== undefined) html += `<div class="gcard">✓ 선택 완료!<small>대형 화면에서 마감을 기다려요 ⏳</small></div>`;
     if (done && !v.revealed) { const asked = !!(rvq[v.n] || {})[pid]; html += `<button class="gghost ${asked ? 'on' : ''}" id="rvq">${asked ? '🙋 공개 요청함 · 다시 누르면 취소' : '🙋 칠판 공개해 주세요!'}</button>`; }
     if (done && v.revealed) html += `<div class="gcard">👀 진행자가 칠판을 공개했어요!</div>`;
@@ -343,8 +347,8 @@ function renderVote() {
     });
     return;
   }
-  app.innerHTML = `${header()}<div class="gwait"><div class="ic">🔔</div><h1>${esc(m.name)}님, 다수결 게임!</h1>
-    <div class="gsteps"><div><b>1</b>대형 화면에 질문이 나와요</div><div><b>2</b>가장 많은 사람이 고를 것 같은 답을 골라요</div><div><b>3</b>다수와 같으면 +10점 (동점이면 0점)</div></div>${sc}</div>`;
+  app.innerHTML = `${header()}<div class="gwait"><div class="ic">${mw.icon}</div><h1>${esc(m.name)}님, ${mw.name} 게임!</h1>
+    <div class="gsteps"><div><b>1</b>대형 화면에 질문이 나와요</div><div><b>2</b>${mw.most} 사람이 고를 것 같은 답을 골라요</div><div><b>3</b>${mw.grp}와 같으면 +10점 (동점이면 0점)</div></div>${sc}</div>`;
 }
 
 /* ───────────── outfit picker ───────────── */
