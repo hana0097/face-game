@@ -7,7 +7,7 @@ window.PRES = new URLSearchParams(location.search).get('mode') === 'pres';
 if (window.PRES) document.documentElement.classList.add('pres');
 </script>
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '24';
+window.APP_V = '25';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -114,7 +114,7 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   /* 긴 초성은 글자 크기 그대로, 줄을 고르게 나눠 보여줘요 */
   #cq .cho, .pvc { white-space: nowrap; }
   #cq .qn { background: #f5b301; color: #3a2400; border-radius: 14px; padding: 4px 16px; font-size: 26px; font-weight: 900; }
-  #cq .cho { font-size: clamp(70px, 10.2vw, 160px); font-weight: 900; letter-spacing: .08em; line-height: 1.05; margin: 12px 0 6px; text-shadow: 0 8px 0 rgba(0,0,0,.25); }
+  #cq .cho { font-size: clamp(56px, 8vw, 128px); font-weight: 900; letter-spacing: .06em; line-height: 1.05; margin: 12px 0 6px; text-shadow: 0 8px 0 rgba(0,0,0,.25); }
   #cq .hint { font-size: 30px; font-weight: 800; color: #dfe6ff; }
   #cq .status { margin-top: 26px; font-size: 30px; font-weight: 900; }
   #cq .buzzer { background: #fff; color: var(--ink); border-radius: 26px; padding: 18px 40px; font-size: 64px; font-weight: 900; box-shadow: 0 0 0 8px #ffe27a, 0 0 60px rgba(255,214,77,.7); animation: pop .4s cubic-bezier(.3,1.6,.5,1); }
@@ -144,7 +144,7 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   .sform label.vl:first-child { margin-top: 0; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .pv { container-type: inline-size; background: #14205a; border-radius: 16px; padding: 14px 16px 16px; text-align: center; color: #fff; }
-  .pvc { font-size: min(58px, 9cqw); font-weight: 900; letter-spacing: .08em; line-height: 1.1; min-height: 1.1em; }
+  .pvc { font-size: min(52px, 8cqw); font-weight: 900; letter-spacing: .06em; line-height: 1.1; min-height: 1.1em; }
   .pvh { font-size: 17px; color: #cdd6ff; font-weight: 700; margin-top: 4px; min-height: 1.3em; }
   .flow { display: flex; gap: 12px; align-items: center; color: #8f9be0; font-size: 22px; font-weight: 800; flex-wrap: wrap; justify-content: center; }
   .flow span { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); color: #fff; border-radius: 14px; padding: 12px 18px; }
@@ -215,7 +215,7 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
     html:not(.pres) .prog { width: 100px; }
     html:not(.pres) .rvbtn { flex: 1 1 100%; font-size: 16px; }
     html:not(.pres) #cq .stage { padding: 20px 0; }
-    html:not(.pres) #cq .cho { font-size: min(40px, 9.4vw); }
+    html:not(.pres) #cq .cho { font-size: min(32px, 7.4vw); }
     html:not(.pres) #cq .hint { font-size: 17px; }
     html:not(.pres) #cq .status { font-size: 18px; margin-top: 14px; }
     html:not(.pres) #cq .buzzer { font-size: 34px; padding: 12px 24px; }
@@ -778,7 +778,7 @@ const cqFromPreset = p => ({ ans: p[1], hint: `주제: ${p[0]}`, q: p[2], manual
 const pvFit = q => `font-size:min(58px, ${(88 / Math.max(1, Array.from(q || '').length * 1.18)).toFixed(2)}cqw)`;
 const choFit = (q, vw, px) => `font-size:min(${px}px, ${vw}vw, ${Math.max(3, 86 / Math.max(1, Array.from(q || '').length * 1.18)).toFixed(2)}vw)`; // 긴 초성도 한 줄에
 const CQ_PTS = 10;
-const choLines = q => { const a = Array.from(q || ''); const out = []; for (let i = 0; i < a.length; i += 7) out.push(esc(a.slice(i, i + 7).join(''))); return out.join('<br>'); }; // 한 줄에 7글자
+const choLines = q => { const a = Array.from(q || ''); const out = []; for (let i = 0; i < a.length; i += 10) out.push(esc(a.slice(i, i + 10).join(''))); return out.join('<br>'); }; // 한 줄에 10글자
 const CQ_RETRY = 2; // 틀린 사람은 다른 사람이 2번 더 틀리면 다시 [정답] 기회
 const cqLeft = (c, id) => { const t = (c.tried || {})[id]; if (t === undefined || t === null) return 0; if (t === true) return 99; return Math.max(0, CQ_RETRY - ((c.wrongs || 0) - t)); };
 const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
