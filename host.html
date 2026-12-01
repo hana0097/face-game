@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '16';
+window.APP_V = '17';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -111,6 +111,33 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   #cq .vtop { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-size: 15px; }
   #cq .vtop span { background: #f4f1fb; border-radius: 10px; padding: 5px 10px; font-weight: 700; }
   #cq .vtop span b { color: var(--accent); margin-left: 4px; }
+  /* ── 문제 준비 화면 공통 (v17) ── */
+  .setup { display: grid; grid-template-columns: minmax(260px, 360px) 1fr; gap: 26px; align-items: start; }
+  #gbq .setup h2.sh, #cq .setup h2.sh { margin: 0; font-size: 22px; color: var(--ink); letter-spacing: -.03em; }
+  .ssub { color: var(--muted); font-weight: 700; font-size: 14px; margin: 4px 0 12px; }
+  .qlist { display: flex; flex-direction: column; gap: 5px; overflow: auto; padding-right: 4px; }
+  #gbq .qlist { max-height: 310px; }
+  #cq .qlist { max-height: calc(100vh - 360px); }
+  .qlist button { display: flex; gap: 10px; align-items: center; text-align: left; border: 2px solid transparent; background: #f4f1fb; border-radius: 12px; padding: 7px 10px; font: inherit; font-weight: 800; font-size: 14.5px; color: var(--ink); cursor: pointer; }
+  .qlist button:hover { background: #ebe6f8; }
+  .qlist button .k { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; color: var(--purple); }
+  .qlist button .c { color: var(--purple); font-weight: 900; margin-right: 6px; letter-spacing: .05em; }
+  .qlist button.sel { border-color: var(--purple); background: #efeafe; }
+  .qlist button.used { opacity: .55; }
+  .qlist button.used .k { background: #2fae62; color: #fff; }
+  .sform label.vl:first-child { margin-top: 0; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pv { background: #14205a; border-radius: 16px; padding: 14px 16px 16px; text-align: center; color: #fff; }
+  .pvc { font-size: 58px; font-weight: 900; letter-spacing: .12em; line-height: 1.1; min-height: 1.1em; }
+  .pvh { font-size: 17px; color: #cdd6ff; font-weight: 700; margin-top: 4px; min-height: 1.3em; }
+  .flow { display: flex; gap: 12px; align-items: center; color: #8f9be0; font-size: 22px; font-weight: 800; flex-wrap: wrap; justify-content: center; }
+  .flow span { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); color: #fff; border-radius: 14px; padding: 12px 18px; }
+  .gbopts { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .prog { width: 240px; height: 10px; background: rgba(255,255,255,.18); border-radius: 99px; overflow: hidden; }
+  .prog i { display: block; height: 100%; background: #ffe27a; border-radius: 99px; transition: width .4s; }
+  #cq .status.wait { animation: breathe 1.8s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: .55; } }
+  #cq .win { display: inline-block; margin-top: 18px; background: #fff; color: var(--ink); border-radius: 20px; padding: 12px 28px; font-size: 34px; font-weight: 900; box-shadow: 0 0 0 6px #ffe27a; }
   .card { background: #fff; border-radius: 28px; box-shadow: 0 20px 60px rgba(30,60,50,.18); }
   #lobby { position: fixed; left: 50%; top: 52%; transform: translate(-50%, -50%); z-index: 15; padding: 34px 44px; display: flex; gap: 40px; align-items: center; }
   #lobby h1 { font-size: 46px; margin: 0 0 8px; letter-spacing: -.04em; line-height: 1.15; }
@@ -511,7 +538,7 @@ function renderVote(force) {
         <div class="vsub">👉 <b>가장 많은 사람이 고를 것 같은 답</b>을 휴대폰에서 골라 칠판에 적어주세요!</div>
         <div class="gbopts">${v.opts.map((o, i) => `<div class="gbopt"><i>${NUM[i]}</i>${esc(o)}</div>`).join('')}</div>`;
     }
-    bar.innerHTML = `<div class="vprog">칠판 제출 <b>${done}</b> / ${total}명</div><div style="flex:1"></div><button class="big-btn" id="vClose">칠판 들어! 결과 공개 🔔</button>`;
+    bar.innerHTML = `<div class="vprog">칠판 제출 <b>${done}</b> / ${total}명</div><div class="prog"><i style="width:${total ? Math.round(done / total * 100) : 0}%"></i></div><div style="flex:1"></div><button class="big-btn" id="vClose">칠판 들어! 결과 공개 🔔</button>`;
     $('vClose').onclick = closeVote;
     voteKey = 'open' + v.n; renderGrid(v); return;
   }
@@ -536,13 +563,12 @@ function renderVote(force) {
     voteKey = key;
     const used = (state.voteUsed || '').split('|');
     if (!voteDraft) { const next = VOTE_PRESETS.find(p => !used.includes(p[0])) || VOTE_PRESETS[0]; voteDraft = { q: next[0], opts: next[1].slice() }; }
-    gridKey = ''; $('gbq').innerHTML = `<h2>🔔 ${v.n + 1}번 문제 준비 · 다수가 고를 것 같은 답을 맞히면 +${VOTE_PTS}점 (동점이면 0점)</h2>
-      <label class="vl">예시 질문 (누르면 채워져요)</label>
-      <div class="vpre">${VOTE_PRESETS.map((p, i) => `<button data-pre="${i}" class="${used.includes(p[0]) ? 'used' : ''}">${esc(p[0])}</button>`).join('')}</div>
-      <label class="vl">질문</label><input class="vin" id="vQ" maxlength="40" value="${esc(voteDraft.q)}">
-      <label class="vl">보기 (2~4개, 빈칸은 빠져요)</label>
-      <div class="vgrid">${[0, 1, 2, 3].map(i => `<input class="vin" data-opt="${i}" maxlength="40" placeholder="${i < 2 ? `${i + 1}번 보기` : `${i + 1}번 (선택)`}" value="${esc(voteDraft.opts[i] || '')}">`).join('')}</div>
-      ${showScores ? voteTopHTML() || '<label class="vl">아직 점수를 받은 사람이 없어요.</label>' : ''}`;
+    gridKey = ''; $('gbq').innerHTML = `<div class="setup"><div><h2 class="sh">🔔 ${v.n + 1}번 문제 준비</h2><div class="ssub">다수가 고를 것 같은 답을 맞히면 +${VOTE_PTS}점 · 동점이면 0점</div>
+        <div class="qlist">${VOTE_PRESETS.map((p, i) => `<button data-pre="${i}" class="${p[0] === voteDraft.q ? 'sel' : ''} ${used.includes(p[0]) ? 'used' : ''}"><span class="k">${used.includes(p[0]) ? '✓' : i + 1}</span><span>${esc(p[0])}</span></button>`).join('')}</div></div>
+      <div class="sform"><label class="vl">질문</label><input class="vin" id="vQ" maxlength="40" value="${esc(voteDraft.q)}">
+        <label class="vl">보기 (2~4개, 빈칸은 빠져요)</label>
+        <div class="vgrid">${[0, 1, 2, 3].map(i => `<input class="vin" data-opt="${i}" maxlength="40" placeholder="${i < 2 ? `${i + 1}번 보기` : `${i + 1}번 (선택)`}" value="${esc(voteDraft.opts[i] || '')}">`).join('')}</div>
+        ${showScores ? voteTopHTML() || '<label class="vl">아직 점수를 받은 사람이 없어요.</label>' : ''}</div></div>`;
     const q = $('gbq');
     q.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => { const p = VOTE_PRESETS[+b.dataset.pre]; voteDraft = { q: p[0], opts: p[1].slice() }; renderVote(true); });
     $('vQ').oninput = e => voteDraft.q = e.target.value;
@@ -617,20 +643,22 @@ function renderCq(force) {
     if (key === cqKey && !force) return; cqKey = key;
     const used = (state.cqUsed || '').split('|');
     if (!cqDraft) { const p = CQ_PRESETS.find(x => !used.includes(x[0])) || CQ_PRESETS[0]; cqDraft = { ans: p[0], hint: p[1], q: toCho(p[0]), manual: false }; }
-    el.innerHTML = `<div class="panel"><h2>⚡ ${c.n + 1}번 문제 준비 · 가장 먼저 [정답]을 누른 사람이 맞히면 +${CQ_PTS}점</h2>
-      <label class="vl">예시 문제 (누르면 채워져요)</label>
-      <div class="vpre">${CQ_PRESETS.map((p, i) => `<button data-cpre="${i}" class="${used.includes(p[0]) ? 'used' : ''}"><b>${toCho(p[0])}</b>${esc(p[0])}</button>`).join('')}</div>
-      <div class="row3"><div><label class="vl">정답 (화면엔 안 보여요)</label><input class="vin" id="cAns" maxlength="20" value="${esc(cqDraft.ans)}"></div>
-        <div><label class="vl">힌트 (선택)</label><input class="vin" id="cHint" maxlength="40" value="${esc(cqDraft.hint)}"></div>
-        <div><label class="vl">초성 (정답에서 자동)</label><input class="vin" id="cQ" maxlength="20" value="${esc(cqDraft.q)}"></div></div>
-      ${cqShowScores ? cqTopHTML() : ''}</div>
-      <div class="stage"><div style="font-size:26px;font-weight:800;color:#dfe6ff">참가자 휴대폰에 [정답] 버튼이 나와요. 먼저 누른 1명이 정답을 외치고, 진행자가 ⭕/❌를 눌러요.</div></div>
+    el.innerHTML = `<div class="panel"><div class="setup"><div><h2 class="sh">⚡ ${c.n + 1}번 문제 준비</h2><div class="ssub">가장 먼저 [정답]을 누른 사람이 맞히면 +${CQ_PTS}점</div>
+        <div class="qlist">${CQ_PRESETS.map((p, i) => `<button data-cpre="${i}" class="${p[0] === cqDraft.ans ? 'sel' : ''} ${used.includes(p[0]) ? 'used' : ''}"><span class="k">${used.includes(p[0]) ? '✓' : i + 1}</span><span><span class="c">${toCho(p[0])}</span>${esc(p[0])}</span></button>`).join('')}</div></div>
+      <div class="sform"><div class="row2"><div><label class="vl">정답 (참가자에겐 안 보여요)</label><input class="vin" id="cAns" maxlength="20" value="${esc(cqDraft.ans)}"></div>
+          <div><label class="vl">초성 (정답에서 자동)</label><input class="vin" id="cQ" maxlength="20" value="${esc(cqDraft.q)}"></div></div>
+        <label class="vl">힌트 (선택)</label><input class="vin" id="cHint" maxlength="40" value="${esc(cqDraft.hint)}">
+        <label class="vl">미리보기 · 대형 화면과 휴대폰에 이렇게 나와요</label>
+        <div class="pv"><div class="pvc" id="pvC">${esc(cqDraft.q)}</div><div class="pvh" id="pvH">${cqDraft.hint ? '💡 ' + esc(cqDraft.hint) : ''}</div></div>
+        ${cqShowScores ? cqTopHTML() : ''}</div></div></div>
+      <div class="stage"><div class="flow"><span>① 문제 내기</span>→<span>② 휴대폰 [정답] 버저</span>→<span>③ 진행자 ⭕ / ❌</span></div></div>
       <div class="bar edit"><button class="big-btn" id="cStart">문제 내기 ▶</button><div style="flex:1"></div>
         <button class="sbtn" id="cScore">${cqShowScores ? '🏅 점수 숨기기' : '🏅 누적 점수 보기'}</button><button class="sbtn" id="cBack">← 대기 화면으로</button></div>`;
+    const pv = () => { $('pvC').textContent = cqDraft.q; $('pvH').textContent = cqDraft.hint ? '💡 ' + cqDraft.hint : ''; };
     el.querySelectorAll('[data-cpre]').forEach(b => b.onclick = () => { const p = CQ_PRESETS[+b.dataset.cpre]; cqDraft = { ans: p[0], hint: p[1], q: toCho(p[0]), manual: false }; renderCq(true); });
-    $('cAns').oninput = e => { cqDraft.ans = e.target.value; if (!cqDraft.manual) { cqDraft.q = toCho(cqDraft.ans); $('cQ').value = cqDraft.q; } };
-    $('cHint').oninput = e => cqDraft.hint = e.target.value;
-    $('cQ').oninput = e => { cqDraft.q = e.target.value; cqDraft.manual = true; };
+    $('cAns').oninput = e => { cqDraft.ans = e.target.value; if (!cqDraft.manual) { cqDraft.q = toCho(cqDraft.ans); $('cQ').value = cqDraft.q; } pv(); };
+    $('cHint').oninput = e => { cqDraft.hint = e.target.value; pv(); };
+    $('cQ').oninput = e => { cqDraft.q = e.target.value; cqDraft.manual = true; pv(); };
     $('cStart').onclick = startCq;
     $('cScore').onclick = () => { cqShowScores = !cqShowScores; renderCq(true); };
     $('cBack').onclick = () => db.update(`${R}/state`, { phase: 'lobby' });
@@ -640,13 +668,13 @@ function renderCq(force) {
   const tried = Object.keys(c.tried || {}).filter(id => players[id]);
   let status = '', bar = '';
   if (c.stage === 'open') {
-    status = `<div class="status">⚡ 정답을 알면 휴대폰의 <span style="color:#ffe27a">[정답]</span> 버튼!</div>`;
+    status = `<div class="status wait">⚡ 정답을 알면 휴대폰의 <span style="color:#ffe27a">[정답]</span> 버튼!</div>`;
     bar = `<button class="sbtn" id="cSkip">정답 공개하고 넘어가기</button>`;
   } else if (c.stage === 'buzzed') {
     status = `<div class="status"><div class="buzzer">🙋 ${esc(pname(c.buzz))}</div><div style="margin-top:18px">정답을 외쳐 주세요!</div></div>`;
     bar = `<button class="ox o" id="cO">⭕ 정답</button><button class="ox x" id="cX">❌ 오답</button>`;
   } else if (c.stage === 'solved') {
-    status = `<div class="ans">${esc(c.ans || '')}</div><div class="status">${c.winner ? `🎉 ${esc(pname(c.winner))} 님 정답! +${CQ_PTS}점` : '정답자 없음'}</div>`;
+    status = `<div class="ans">${esc(c.ans || '')}</div>${c.winner ? `<div class="win">🎉 ${esc(pname(c.winner))} 님 정답! +${CQ_PTS}점</div>` : '<div class="status">이번 문제는 정답자가 없어요</div>'}`;
     bar = `<button class="big-btn dark" id="cNext" style="font-size:20px">다음 문제 ▶</button><button class="big-btn" id="cToDraw" style="font-size:20px">얼굴 그리기로 🎨</button>`;
   }
   el.innerHTML = `<div class="stage"><span class="qn">Q${c.n}</span><div class="cho">${esc(c.q)}</div>${c.hint ? `<div class="hint">💡 ${esc(c.hint)}</div>` : ''}${status}
