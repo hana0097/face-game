@@ -7,7 +7,7 @@ window.PRES = new URLSearchParams(location.search).get('mode') === 'pres';
 if (window.PRES) document.documentElement.classList.add('pres');
 </script>
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '21';
+window.APP_V = '22';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -111,8 +111,10 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   #cq .vpre button b { color: var(--purple); margin-right: 4px; }
   #cq .vpre button.used { opacity: .45; text-decoration: line-through; }
   #cq .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fff; }
+  /* 긴 초성은 글자 크기 그대로, 줄을 고르게 나눠 보여줘요 */
+  #cq .cho, .pvc { word-break: break-all; text-wrap: balance; max-width: 94%; margin-left: auto; margin-right: auto; }
   #cq .qn { background: #f5b301; color: #3a2400; border-radius: 14px; padding: 4px 16px; font-size: 26px; font-weight: 900; }
-  #cq .cho { font-size: clamp(80px, 13vw, 200px); font-weight: 900; letter-spacing: .12em; line-height: 1.05; margin: 12px 0 6px; text-shadow: 0 8px 0 rgba(0,0,0,.25); }
+  #cq .cho { font-size: clamp(70px, 10.2vw, 160px); font-weight: 900; letter-spacing: .08em; line-height: 1.05; margin: 12px 0 6px; text-shadow: 0 8px 0 rgba(0,0,0,.25); }
   #cq .hint { font-size: 30px; font-weight: 800; color: #dfe6ff; }
   #cq .status { margin-top: 26px; font-size: 30px; font-weight: 900; }
   #cq .buzzer { background: #fff; color: var(--ink); border-radius: 26px; padding: 18px 40px; font-size: 64px; font-weight: 900; box-shadow: 0 0 0 8px #ffe27a, 0 0 60px rgba(255,214,77,.7); animation: pop .4s cubic-bezier(.3,1.6,.5,1); }
@@ -142,7 +144,7 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   .sform label.vl:first-child { margin-top: 0; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .pv { container-type: inline-size; background: #14205a; border-radius: 16px; padding: 14px 16px 16px; text-align: center; color: #fff; }
-  .pvc { font-size: 58px; font-weight: 900; letter-spacing: .12em; line-height: 1.1; min-height: 1.1em; }
+  .pvc { font-size: min(58px, 9cqw); font-weight: 900; letter-spacing: .08em; line-height: 1.1; min-height: 1.1em; }
   .pvh { font-size: 17px; color: #cdd6ff; font-weight: 700; margin-top: 4px; min-height: 1.3em; }
   .flow { display: flex; gap: 12px; align-items: center; color: #8f9be0; font-size: 22px; font-weight: 800; flex-wrap: wrap; justify-content: center; }
   .flow span { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); color: #fff; border-radius: 14px; padding: 12px 18px; }
@@ -213,7 +215,7 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
     html:not(.pres) .prog { width: 100px; }
     html:not(.pres) .rvbtn { flex: 1 1 100%; font-size: 16px; }
     html:not(.pres) #cq .stage { padding: 20px 0; }
-    html:not(.pres) #cq .cho { font-size: 64px; }
+    html:not(.pres) #cq .cho { font-size: min(40px, 9.4vw); }
     html:not(.pres) #cq .hint { font-size: 17px; }
     html:not(.pres) #cq .status { font-size: 18px; margin-top: 14px; }
     html:not(.pres) #cq .buzzer { font-size: 34px; padding: 12px 24px; }
@@ -221,7 +223,6 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
     html:not(.pres) #cq .win { font-size: 20px; padding: 10px 16px; }
     html:not(.pres) #cq .ox { flex: 1 1 40%; font-size: 24px; padding: 14px; }
     html:not(.pres) #cq .flow { font-size: 13px; gap: 6px; } html:not(.pres) #cq .flow span { padding: 8px 10px; }
-    html:not(.pres) .pvc { font-size: 40px; }
     html:not(.pres) .row2 { grid-template-columns: 1fr; gap: 0; }
     html:not(.pres) #mres:not(:empty) { display: block; position: fixed; top: 76px; left: 12px; right: 12px; z-index: 44; padding: 18px; text-align: center; }
     html:not(.pres) #mres .ml { font-weight: 800; color: var(--muted); font-size: 14px; }
@@ -777,6 +778,8 @@ const cqFromPreset = p => ({ ans: p[1], hint: `주제: ${p[0]}`, q: p[2], manual
 const pvFit = q => `font-size:min(58px, ${(88 / Math.max(1, Array.from(q || '').length * 1.18)).toFixed(2)}cqw)`;
 const choFit = (q, vw, px) => `font-size:min(${px}px, ${vw}vw, ${Math.max(3, 86 / Math.max(1, Array.from(q || '').length * 1.18)).toFixed(2)}vw)`; // 긴 초성도 한 줄에
 const CQ_PTS = 10;
+const CQ_RETRY = 2; // 틀린 사람은 다른 사람이 2번 더 틀리면 다시 [정답] 기회
+const cqLeft = (c, id) => { const t = (c.tried || {})[id]; if (t === undefined || t === null) return 0; if (t === true) return 99; return Math.max(0, CQ_RETRY - ((c.wrongs || 0) - t)); };
 const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const toCho = s => Array.from(s || '').map(ch => { const c = ch.charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 ? CHO[Math.floor(c / 588)] : ch; }).join('');
 const cqs = () => state.cq || { n: 0, stage: 'edit' };
@@ -785,8 +788,7 @@ const pname = id => (players[id] && players[id].name) || '?';
 async function pickBuzz() {
   const c = cqs();
   if (state.phase !== 'chosung' || c.stage !== 'open' || c.buzz || picking) return;
-  const tried = c.tried || {};
-  const list = Object.entries(buzz[c.n] || {}).filter(([id]) => players[id] && !tried[id]).sort((a, b) => a[1] - b[1]);
+  const list = Object.entries(buzz[c.n] || {}).filter(([id]) => players[id] && !cqLeft(c, id)).sort((a, b) => a[1] - b[1]);
   if (!list.length) return;
   picking = true;
   try { await db.update(`${R}/state/cq`, { buzz: list[0][0], stage: 'buzzed' }); } finally { picking = false; }
@@ -817,12 +819,12 @@ function renderCq(force) {
         <label class="vl">힌트 (선택)</label><input class="vin" id="cHint" maxlength="40" value="${esc(cqDraft.hint)}">
         <label class="spchk"><input type="checkbox" id="cSp" ${cqDraft.pts > CQ_PTS ? 'checked' : ''}> ⭐ 스페셜 문제 (점수 ×5 = ${CQ_PTS * 5}점)</label>
         <label class="vl">미리보기 · 대형 화면과 휴대폰에 이렇게 나와요</label>
-        <div class="pv"><div class="pvc" id="pvC" style="${pvFit(cqDraft.q)}">${esc(cqDraft.q)}</div><div class="pvh" id="pvH">${cqDraft.hint ? '💡 ' + esc(cqDraft.hint) : ''}</div></div>
+        <div class="pv"><div class="pvc" id="pvC">${esc(cqDraft.q)}</div><div class="pvh" id="pvH">${cqDraft.hint ? '💡 ' + esc(cqDraft.hint) : ''}</div></div>
         ${cqShowScores ? cqTopHTML() : ''}</div></div></div>
       <div class="stage"><div class="flow"><span>① 문제 내기</span>→<span>② 휴대폰 [정답] 버저</span>→<span>③ 진행자 ⭕ / ❌</span></div></div>
       <div class="bar edit"><button class="big-btn" id="cStart">문제 내기 ▶</button><div style="flex:1"></div>
         <button class="sbtn" id="cScore">${cqShowScores ? '🏅 점수 숨기기' : '🏅 누적 점수 보기'}</button><button class="sbtn" id="cBack">← 대기 화면으로</button></div>`;
-    const pv = () => { $('pvC').textContent = cqDraft.q; $('pvC').style.cssText = pvFit(cqDraft.q); $('pvH').textContent = cqDraft.hint ? '💡 ' + cqDraft.hint : ''; };
+    const pv = () => { $('pvC').textContent = cqDraft.q; $('pvH').textContent = cqDraft.hint ? '💡 ' + cqDraft.hint : ''; };
     el.querySelectorAll('[data-cpre]').forEach(b => b.onclick = () => { cqDraft = cqFromPreset(CQ_PRESETS[+b.dataset.cpre]); renderCq(true); });
     $('cSp').onchange = e => { cqDraft.pts = e.target.checked ? CQ_PTS * 5 : CQ_PTS; };
     $('cAns').oninput = e => { cqDraft.ans = e.target.value; cqDraft.manual = false; if (!cqDraft.manual) { cqDraft.q = toCho(cqDraft.ans); $('cQ').value = cqDraft.q; } pv(); };
@@ -835,7 +837,7 @@ function renderCq(force) {
   }
   cqKey = '';
   const pts = c.pts || CQ_PTS;
-  const tried = Object.keys(c.tried || {}).filter(id => players[id]);
+  const tried = Object.keys(c.tried || {}).filter(id => players[id] && cqLeft(c, id));
   { const sk = JSON.stringify([c, tried.map(pname), c.buzz ? pname(c.buzz) : '', c.winner ? pname(c.winner) : '']); if (sk === cqStageKey && el.querySelector('.stage')) return; cqStageKey = sk; } // 바뀐 게 없으면 다시 그리지 않아요(애니메이션 깜빡임 방지)
   let status = '', bar = '';
   if (c.stage === 'open') {
@@ -848,12 +850,17 @@ function renderCq(force) {
     status = `<div class="ans">${esc(c.ans || '')}</div>${c.winner ? `<div class="win">🎉 ${esc(pname(c.winner))} 님 정답! +${pts}점</div>` : '<div class="status">이번 문제는 정답자가 없어요</div>'}`;
     bar = `<button class="big-btn dark" id="cNext" style="font-size:20px">다음 문제 ▶</button><button class="big-btn" id="cToDraw" style="font-size:20px">다음 게임으로 ▶</button>`;
   }
-  el.innerHTML = `<div class="stage"><span class="qn">Q${c.n}</span>${pts > CQ_PTS ? `<div class="spbadge">⭐ 스페셜 문제! 맞히면 +${pts}점</div>` : ''}<div class="cho" style="${choFit(c.q, 13, 200)}">${esc(c.q)}</div>${c.hint ? `<div class="hint">💡 ${esc(c.hint)}</div>` : ''}${status}
-    ${tried.length && c.stage !== 'solved' ? `<div class="tried">❌ 기회 쓴 사람: ${tried.map(id => esc(pname(id))).join(', ')}</div>` : ''}</div>
+  el.innerHTML = `<div class="stage"><span class="qn">Q${c.n}</span>${pts > CQ_PTS ? `<div class="spbadge">⭐ 스페셜 문제! 맞히면 +${pts}점</div>` : ''}<div class="cho">${esc(c.q)}</div>${c.hint ? `<div class="hint">💡 ${esc(c.hint)}</div>` : ''}${status}
+    ${tried.length && c.stage !== 'solved' ? `<div class="tried">⏳ 잠깐 쉬는 사람: ${tried.map(id => `${esc(pname(id))}${cqLeft(c, id) < 9 ? ` (${cqLeft(c, id)}명 더 틀리면 복귀)` : ''}`).join(', ')}</div>` : ''}</div>
     <div class="bar"><div style="flex:1"></div>${bar}</div>`;
   $('cSkip') && ($('cSkip').onclick = () => db.update(`${R}/state/cq`, { stage: 'solved', winner: null, buzz: null }));
   $('cO') && ($('cO').onclick = async () => { const id = c.buzz; await db.update(`${R}/cscore`, { [id]: (cscore[id] || 0) + pts }); await db.update(`${R}/state/cq`, { stage: 'solved', winner: id, buzz: null }); });
-  $('cX') && ($('cX').onclick = async () => { const t = { ...(c.tried || {}), [c.buzz]: true }; await db.remove(`${R}/buzz/${c.n}`); await db.update(`${R}/state/cq`, { stage: 'open', buzz: null, tried: t }); });
+  $('cX') && ($('cX').onclick = async () => {
+    const wrongs = (c.wrongs || 0) + 1; let t = { ...(c.tried || {}), [c.buzz]: wrongs };
+    const ids = Object.keys(players);
+    if (ids.length && ids.every(id => cqLeft({ ...c, wrongs, tried: t }, id))) t = {}; // 모두 쉬는 중이면 다시 모두에게 기회
+    await db.remove(`${R}/buzz/${c.n}`); await db.update(`${R}/state/cq`, { stage: 'open', buzz: null, tried: t, wrongs });
+  });
   $('cNext') && ($('cNext').onclick = () => db.update(`${R}/state`, { cq: { n: c.n, stage: 'edit' } }));
   $('cToDraw') && ($('cToDraw').onclick = () => db.update(`${R}/state`, { phase: 'lobby' }));
 }
