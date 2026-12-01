@@ -7,7 +7,7 @@ window.PRES = new URLSearchParams(location.search).get('mode') === 'pres';
 if (window.PRES) document.documentElement.classList.add('pres');
 </script>
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '20';
+window.APP_V = '21';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -141,7 +141,7 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   .qlist button.used .k { background: #2fae62; color: #fff; }
   .sform label.vl:first-child { margin-top: 0; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .pv { background: #14205a; border-radius: 16px; padding: 14px 16px 16px; text-align: center; color: #fff; }
+  .pv { container-type: inline-size; background: #14205a; border-radius: 16px; padding: 14px 16px 16px; text-align: center; color: #fff; }
   .pvc { font-size: 58px; font-weight: 900; letter-spacing: .12em; line-height: 1.1; min-height: 1.1em; }
   .pvh { font-size: 17px; color: #cdd6ff; font-weight: 700; margin-top: 4px; min-height: 1.3em; }
   .flow { display: flex; gap: 12px; align-items: center; color: #8f9be0; font-size: 22px; font-weight: 800; flex-wrap: wrap; justify-content: center; }
@@ -245,6 +245,12 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   .vmode button.on.mi { border-color: #0f9d8a; background: #e2f7f3; color: #0b7a6b; }
   .mtag { display: inline-block; background: #efeafe; color: var(--purple); border-radius: 999px; padding: 2px 10px; font-size: .9em; font-weight: 900; margin-left: 6px; }
   .mtag.mi { background: #e2f7f3; color: #0b7a6b; }
+  .qtopic { font-size: 13px; font-weight: 900; color: var(--muted); margin: 8px 2px 2px; }
+  .qtopic:first-child { margin-top: 0; }
+  .qlist .sp { color: #e5a00d; font-size: 12px; }
+  .spchk { display: flex; gap: 8px; align-items: center; margin: 10px 0 2px; font-weight: 800; font-size: 15px; cursor: pointer; }
+  .spchk input { width: 18px; height: 18px; }
+  #cq .spbadge { margin-top: 10px; background: linear-gradient(180deg, #ffe27a, #f5b301); color: #3a2400; font-weight: 900; font-size: 26px; border-radius: 14px; padding: 6px 18px; animation: pop .5s cubic-bezier(.3,1.6,.5,1); }
   .card { background: #fff; border-radius: 28px; box-shadow: 0 20px 60px rgba(30,60,50,.18); }
   #lobby { position: fixed; left: 50%; top: 52%; transform: translate(-50%, -50%); z-index: 15; padding: 34px 44px; display: flex; gap: 40px; align-items: center; }
   #lobby h1 { font-size: 46px; margin: 0 0 8px; letter-spacing: -.04em; line-height: 1.15; }
@@ -609,6 +615,14 @@ const VOTE_PRESETS = [
   ['갑자기 하늘에서 돈이 뚝 떨어진다면?', ['내가 100만원 받기', '절친이 1억 받기']],
   ['평생 없이 살 수 있는 것은?', ['평생 폰 없이 살기', '평생 친구 없이 폰이랑 살기']],
   ['출근길 최악의 상황은?', ['지옥철/만원버스에서 1시간 서서 가기 (지각 안 함)', '편하게 앉아서 가지만 15분 지각']],
+  ['주5일 재택 vs 주4일 사무실 출근', ['주5일 재택 🏠', '주4일 사무실 출근 🏢']],
+  ['평생 여름 vs 평생 겨울', ['평생 여름 ☀️', '평생 겨울 ❄️']],
+  ['짜장 vs 짬뽕 (짬짜면은 반칙)', ['짜장면', '짬뽕']],
+  ['샤워는 아침 vs 밤', ['아침 샤워 🌅', '밤 샤워 🌙']],
+  ['가위바위보! 뭐 낼래?', ['가위 ✌️', '바위 ✊', '보 🖐️']],
+  ['출근 지하철에서 팀원을 만났다!', ['같이 50분 가기', '모르는 척 옆 칸으로 이동']],
+  ['평양냉면 좋다 vs 행주 빤 물이다', ['평양냉면 좋다', '행주 빤 물이다']],
+  ['삼겹살 바싹 vs 촉촉하게', ['바싹 🥓', '촉촉하게']],
 ];
 const VOTE_PTS = 10;
 // 다수결(많은 쪽 승리) / 소수결(적은 쪽 승리) — 진행자가 문제마다 고를 수 있어요
@@ -748,23 +762,25 @@ async function closeVote() {
 $('voteBtn').onclick = () => db.update(`${R}/state`, { phase: 'vote', vote: state.vote && state.vote.stage === 'open' ? state.vote : { n: vs().n, stage: 'edit' } });
 
 /* ───────────── 초성 퀴즈 (버저) ───────────── */
+// [주제, 정답, 초성(읽는 소리 기준), 점수배율]
 const CQ_PRESETS = [
-  ['회식', '지금 우리가 하고 있는 것'],
-  ['야근', '퇴근 시간이 지나도 계속 일하는 것'],
-  ['보너스', '연말에 제일 기다려지는 것'],
-  ['송년회', '한 해를 마무리하며 하는 모임'],
-  ['크리스마스', '12월 25일'],
-  ['붕어빵', '겨울 길거리 간식, 팥 vs 슈크림'],
-  ['연차', '쉬고 싶을 때 쓰는 것'],
-  ['칼퇴근', '정시에 땡! 하고 바로 나가기'],
-  ['월요병', '주말이 끝나면 찾아오는 병'],
-  ['새해 복 많이 받으세요', '1월 1일에 가장 많이 하는 인사'],
+  ['간식', '탱크보이', 'ㅌㅋㅂㅇ'], ['간식', '생귤탱귤감귤', 'ㅅㄱㅌㄱㄱㄱ'], ['간식', '구구크러스터', 'ㄱㄱㅋㄹㅅㅌ'], ['간식', '양파링', 'ㅇㅍㄹ'],
+  ['간식', '고구마깡', 'ㄱㄱㅁㄲ'], ['간식', '칸쵸', 'ㅋㅊ'], ['간식', '콕콕콕 라면볶이', 'ㅋㅋㅋㄹㅁㅂㅇ'], ['간식', '김치왕뚜껑', 'ㄱㅊㅇㄸㄲ'],
+  ['드라마', '사랑의 불시착', 'ㅅㄹㅇㅂㅅㅊ'], ['드라마', '슬기로운 의사생활', 'ㅅㄱㄹㅇㅇㅅㅅㅎ'], ['드라마', '눈물의 여왕', 'ㄴㅁㅇㅇㅇ'], ['드라마', '펜트하우스', 'ㅍㅌㅎㅇㅅ'],
+  ['드라마', '오징어 게임', 'ㅇㅈㅇㄱㅇ'], ['드라마', '부부의 세계', 'ㅂㅂㅇㅅㄱ'], ['드라마', '이상한 변호사 우영우', 'ㅇㅅㅎㅂㅎㅅㅇㅇㅇ'], ['드라마', '더 글로리', 'ㄷㄱㄹㄹ'],
+  ['드라마', '괜찮아 사랑이야', 'ㄱㅊㅇㅅㄹㅇㅇ'], ['드라마', '응답하라 1988', 'ㅇㄷㅎㄹㅇㄱㅍㅍ'], ['드라마', '낭만닥터 김사부', 'ㄴㅁㄷㅌㄱㅅㅂ'],
+  ['NOL', '뮤지컬 레베카', 'ㅁㅈㅋㄹㅂㅋ'], ['NOL', 'X6 시즌패스', 'ㅇㅅㅅㅅㅅㅈㅍㅅ'], ['NOL', '하이원리조트', 'ㅎㅇㅇㄹㅈㅌ'], ['NOL', '롯데월드 어드벤처 부산', 'ㄹㄷㅇㄷㅇㄷㅂㅊㅂㅅ'],
+  ['NOL', '이천 테르메덴', 'ㅇㅊㅌㄹㅁㄷ'], ['NOL', '유니버셜 스튜디오 재팬', 'ㅇㄴㅂㅅㅅㅌㄷㅇㅈㅍ'], ['NOL', '뮤지컬 사랑의 하츄핑 고래보석의 전설', 'ㅁㅈㅋㅅㄹㅇㅎㅊㅍㄱㄹㅂㅅㅇㅈㅅ', 5],
+  ['NOL', '뮤지컬 닥터 두리틀', 'ㅁㅈㅋㄷㅌㄷㄹㅌ'], ['NOL', '트리니티항공', 'ㅌㄹㄴㅌㅎㄱ'], ['NOL', '롯데리조트', 'ㄹㄷㄹㅈㅌ'],
 ];
+const cqFromPreset = p => ({ ans: p[1], hint: `주제: ${p[0]}`, q: p[2], manual: true, pts: 10 * (p[3] || 1) });
+const pvFit = q => `font-size:min(58px, ${(88 / Math.max(1, Array.from(q || '').length * 1.18)).toFixed(2)}cqw)`;
+const choFit = (q, vw, px) => `font-size:min(${px}px, ${vw}vw, ${Math.max(3, 86 / Math.max(1, Array.from(q || '').length * 1.18)).toFixed(2)}vw)`; // 긴 초성도 한 줄에
 const CQ_PTS = 10;
 const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const toCho = s => Array.from(s || '').map(ch => { const c = ch.charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 ? CHO[Math.floor(c / 588)] : ch; }).join('');
 const cqs = () => state.cq || { n: 0, stage: 'edit' };
-let cqDraft = null, cqShowScores = false, cqKey = '', picking = false;
+let cqDraft = null, cqShowScores = false, cqKey = '', picking = false, cqStageKey = '';
 const pname = id => (players[id] && players[id].name) || '?';
 async function pickBuzz() {
   const c = cqs();
@@ -777,11 +793,12 @@ async function pickBuzz() {
 }
 function cqTopHTML() {
   const list = Object.entries(players).map(([id, p]) => ({ n: p.name, s: cscore[id] || 0 })).filter(x => x.s > 0).sort((a, b) => b.s - a.s);
-  return list.length ? `<label class="vl">🏅 초성 퀴즈 누적 점수 (정답당 ${CQ_PTS}점)</label><div class="vtop">${list.map(x => `<span>${esc(x.n)}<b>${x.s}</b></span>`).join('')}</div>` : '<label class="vl">아직 점수를 받은 사람이 없어요.</label>';
+  return list.length ? `<label class="vl">🏅 초성 퀴즈 누적 점수 (정답당 ${CQ_PTS}점, 스페셜 ×5)</label><div class="vtop">${list.map(x => `<span>${esc(x.n)}<b>${x.s}</b></span>`).join('')}</div>` : '<label class="vl">아직 점수를 받은 사람이 없어요.</label>';
 }
 function renderCq(force) {
   const c = cqs(), el = $('cq');
   $('qrMini').classList.toggle('hidden', c.stage !== 'edit');
+  if (c.stage === 'edit') cqStageKey = '';
   if (c.stage === 'edit' && PRES) {
     if (cqKey !== 'pedit' + c.n) { cqKey = 'pedit' + c.n;
       el.innerHTML = `<div class="stage"><span class="qn">Q${c.n + 1}</span><div class="cho" style="font-size:clamp(60px,9vw,130px);letter-spacing:0">⚡ 초성 퀴즈</div><div class="hint">곧 문제가 나와요! 휴대폰의 <b style="color:#ffe27a">[정답]</b> 버튼을 가장 먼저 누르세요</div>
@@ -792,21 +809,23 @@ function renderCq(force) {
     const key = 'edit' + c.n + '|' + (state.cqUsed || '');
     if (key === cqKey && !force) return; cqKey = key;
     const used = (state.cqUsed || '').split('|');
-    if (!cqDraft) { const p = CQ_PRESETS.find(x => !used.includes(x[0])) || CQ_PRESETS[0]; cqDraft = { ans: p[0], hint: p[1], q: toCho(p[0]), manual: false }; }
+    if (!cqDraft) { const p = CQ_PRESETS.find(x => !used.includes(x[1])) || CQ_PRESETS[0]; cqDraft = cqFromPreset(p); }
     el.innerHTML = `<div class="panel"><div class="setup"><div><h2 class="sh">⚡ ${c.n + 1}번 문제 준비</h2><div class="ssub">가장 먼저 [정답]을 누른 사람이 맞히면 +${CQ_PTS}점</div>
-        <div class="qlist">${CQ_PRESETS.map((p, i) => `<button data-cpre="${i}" class="${p[0] === cqDraft.ans ? 'sel' : ''} ${used.includes(p[0]) ? 'used' : ''}"><span class="k">${used.includes(p[0]) ? '✓' : i + 1}</span><span><span class="c">${toCho(p[0])}</span>${esc(p[0])}</span></button>`).join('')}</div></div>
-      <div class="sform"><div class="row2"><div><label class="vl">정답 (참가자에겐 안 보여요)</label><input class="vin" id="cAns" maxlength="20" value="${esc(cqDraft.ans)}"></div>
-          <div><label class="vl">초성 (정답에서 자동)</label><input class="vin" id="cQ" maxlength="20" value="${esc(cqDraft.q)}"></div></div>
+        <div class="qlist">${CQ_PRESETS.map((p, i) => `${i === 0 || CQ_PRESETS[i - 1][0] !== p[0] ? `<div class="qtopic">🏷️ 주제: ${esc(p[0])}</div>` : ''}<button data-cpre="${i}" class="${p[1] === cqDraft.ans ? 'sel' : ''} ${used.includes(p[1]) ? 'used' : ''}"><span class="k">${used.includes(p[1]) ? '✓' : i + 1}</span><span><span class="c">${p[2]}</span>${esc(p[1])}${p[3] ? ` <b class="sp">⭐ ×${p[3]}</b>` : ''}</span></button>`).join('')}</div></div>
+      <div class="sform"><div class="row2"><div><label class="vl">정답 (참가자에겐 안 보여요)</label><input class="vin" id="cAns" maxlength="40" value="${esc(cqDraft.ans)}"></div>
+          <div><label class="vl">초성 (정답에서 자동)</label><input class="vin" id="cQ" maxlength="40" value="${esc(cqDraft.q)}"></div></div>
         <label class="vl">힌트 (선택)</label><input class="vin" id="cHint" maxlength="40" value="${esc(cqDraft.hint)}">
+        <label class="spchk"><input type="checkbox" id="cSp" ${cqDraft.pts > CQ_PTS ? 'checked' : ''}> ⭐ 스페셜 문제 (점수 ×5 = ${CQ_PTS * 5}점)</label>
         <label class="vl">미리보기 · 대형 화면과 휴대폰에 이렇게 나와요</label>
-        <div class="pv"><div class="pvc" id="pvC">${esc(cqDraft.q)}</div><div class="pvh" id="pvH">${cqDraft.hint ? '💡 ' + esc(cqDraft.hint) : ''}</div></div>
+        <div class="pv"><div class="pvc" id="pvC" style="${pvFit(cqDraft.q)}">${esc(cqDraft.q)}</div><div class="pvh" id="pvH">${cqDraft.hint ? '💡 ' + esc(cqDraft.hint) : ''}</div></div>
         ${cqShowScores ? cqTopHTML() : ''}</div></div></div>
       <div class="stage"><div class="flow"><span>① 문제 내기</span>→<span>② 휴대폰 [정답] 버저</span>→<span>③ 진행자 ⭕ / ❌</span></div></div>
       <div class="bar edit"><button class="big-btn" id="cStart">문제 내기 ▶</button><div style="flex:1"></div>
         <button class="sbtn" id="cScore">${cqShowScores ? '🏅 점수 숨기기' : '🏅 누적 점수 보기'}</button><button class="sbtn" id="cBack">← 대기 화면으로</button></div>`;
-    const pv = () => { $('pvC').textContent = cqDraft.q; $('pvH').textContent = cqDraft.hint ? '💡 ' + cqDraft.hint : ''; };
-    el.querySelectorAll('[data-cpre]').forEach(b => b.onclick = () => { const p = CQ_PRESETS[+b.dataset.cpre]; cqDraft = { ans: p[0], hint: p[1], q: toCho(p[0]), manual: false }; renderCq(true); });
-    $('cAns').oninput = e => { cqDraft.ans = e.target.value; if (!cqDraft.manual) { cqDraft.q = toCho(cqDraft.ans); $('cQ').value = cqDraft.q; } pv(); };
+    const pv = () => { $('pvC').textContent = cqDraft.q; $('pvC').style.cssText = pvFit(cqDraft.q); $('pvH').textContent = cqDraft.hint ? '💡 ' + cqDraft.hint : ''; };
+    el.querySelectorAll('[data-cpre]').forEach(b => b.onclick = () => { cqDraft = cqFromPreset(CQ_PRESETS[+b.dataset.cpre]); renderCq(true); });
+    $('cSp').onchange = e => { cqDraft.pts = e.target.checked ? CQ_PTS * 5 : CQ_PTS; };
+    $('cAns').oninput = e => { cqDraft.ans = e.target.value; cqDraft.manual = false; if (!cqDraft.manual) { cqDraft.q = toCho(cqDraft.ans); $('cQ').value = cqDraft.q; } pv(); };
     $('cHint').oninput = e => { cqDraft.hint = e.target.value; pv(); };
     $('cQ').oninput = e => { cqDraft.q = e.target.value; cqDraft.manual = true; pv(); };
     $('cStart').onclick = startCq;
@@ -815,7 +834,9 @@ function renderCq(force) {
     return;
   }
   cqKey = '';
+  const pts = c.pts || CQ_PTS;
   const tried = Object.keys(c.tried || {}).filter(id => players[id]);
+  { const sk = JSON.stringify([c, tried.map(pname), c.buzz ? pname(c.buzz) : '', c.winner ? pname(c.winner) : '']); if (sk === cqStageKey && el.querySelector('.stage')) return; cqStageKey = sk; } // 바뀐 게 없으면 다시 그리지 않아요(애니메이션 깜빡임 방지)
   let status = '', bar = '';
   if (c.stage === 'open') {
     status = `<div class="status wait">⚡ 정답을 알면 휴대폰의 <span style="color:#ffe27a">[정답]</span> 버튼!</div>`;
@@ -824,14 +845,14 @@ function renderCq(force) {
     status = `<div class="status"><div class="buzzer">🙋 ${esc(pname(c.buzz))}</div><div style="margin-top:18px">정답을 외쳐 주세요!</div></div>`;
     bar = `<button class="ox o" id="cO">⭕ 정답</button><button class="ox x" id="cX">❌ 오답</button>`;
   } else if (c.stage === 'solved') {
-    status = `<div class="ans">${esc(c.ans || '')}</div>${c.winner ? `<div class="win">🎉 ${esc(pname(c.winner))} 님 정답! +${CQ_PTS}점</div>` : '<div class="status">이번 문제는 정답자가 없어요</div>'}`;
+    status = `<div class="ans">${esc(c.ans || '')}</div>${c.winner ? `<div class="win">🎉 ${esc(pname(c.winner))} 님 정답! +${pts}점</div>` : '<div class="status">이번 문제는 정답자가 없어요</div>'}`;
     bar = `<button class="big-btn dark" id="cNext" style="font-size:20px">다음 문제 ▶</button><button class="big-btn" id="cToDraw" style="font-size:20px">다음 게임으로 ▶</button>`;
   }
-  el.innerHTML = `<div class="stage"><span class="qn">Q${c.n}</span><div class="cho">${esc(c.q)}</div>${c.hint ? `<div class="hint">💡 ${esc(c.hint)}</div>` : ''}${status}
+  el.innerHTML = `<div class="stage"><span class="qn">Q${c.n}</span>${pts > CQ_PTS ? `<div class="spbadge">⭐ 스페셜 문제! 맞히면 +${pts}점</div>` : ''}<div class="cho" style="${choFit(c.q, 13, 200)}">${esc(c.q)}</div>${c.hint ? `<div class="hint">💡 ${esc(c.hint)}</div>` : ''}${status}
     ${tried.length && c.stage !== 'solved' ? `<div class="tried">❌ 기회 쓴 사람: ${tried.map(id => esc(pname(id))).join(', ')}</div>` : ''}</div>
     <div class="bar"><div style="flex:1"></div>${bar}</div>`;
   $('cSkip') && ($('cSkip').onclick = () => db.update(`${R}/state/cq`, { stage: 'solved', winner: null, buzz: null }));
-  $('cO') && ($('cO').onclick = async () => { const id = c.buzz; await db.update(`${R}/cscore`, { [id]: (cscore[id] || 0) + CQ_PTS }); await db.update(`${R}/state/cq`, { stage: 'solved', winner: id, buzz: null }); });
+  $('cO') && ($('cO').onclick = async () => { const id = c.buzz; await db.update(`${R}/cscore`, { [id]: (cscore[id] || 0) + pts }); await db.update(`${R}/state/cq`, { stage: 'solved', winner: id, buzz: null }); });
   $('cX') && ($('cX').onclick = async () => { const t = { ...(c.tried || {}), [c.buzz]: true }; await db.remove(`${R}/buzz/${c.n}`); await db.update(`${R}/state/cq`, { stage: 'open', buzz: null, tried: t }); });
   $('cNext') && ($('cNext').onclick = () => db.update(`${R}/state`, { cq: { n: c.n, stage: 'edit' } }));
   $('cToDraw') && ($('cToDraw').onclick = () => db.update(`${R}/state`, { phase: 'lobby' }));
@@ -842,7 +863,7 @@ async function startCq() {
   const n = cqs().n + 1;
   const used = [...new Set([...(state.cqUsed || '').split('|').filter(Boolean), ans])].join('|');
   await db.remove(`${R}/buzz/${n}`);
-  await db.update(`${R}/state`, { cq: { n, q, hint, ans, stage: 'open' }, cqUsed: used });
+  await db.update(`${R}/state`, { cq: { n, q, hint, ans, stage: 'open', pts: cqDraft.pts || CQ_PTS }, cqUsed: used });
   cqDraft = null;
 }
 $('cqBtn').onclick = () => db.update(`${R}/state`, { phase: 'chosung', cq: state.cq && state.cq.stage !== 'edit' ? state.cq : { n: cqs().n, stage: 'edit' } });
