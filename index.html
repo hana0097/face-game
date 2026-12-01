@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '12';
+window.APP_V = '13';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -185,7 +185,7 @@ function render(fromPlayers) {
 function renderJoin() {
   app.innerHTML = `${header()}
     <h1>반가워요! 👋</h1>
-    <p class="sub">이름을 입력하면 아바타 몸통에<br>이름표로 붙어요.</p>
+    <p class="sub">이름을 입력하면 아바타 몸통에 이름표로 붙어요.<br><b style="color:var(--accent)">이름은 변경할 수 없으니 신중하게 써주세요.</b></p>
     <input class="field" id="name" maxlength="8" placeholder="이름 (최대 8자)" autocomplete="off">
     <button class="btn" id="go">입장하기</button>`;
   const inp = document.getElementById('name');
