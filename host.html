@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '14';
+window.APP_V = '15';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -459,7 +459,7 @@ function renderGrid(v) {
     const a = box[id]; let board = '', cls = '';
     if (open) board = a !== undefined ? '<span class="ok">✔</span>' : '<span class="q">?</span>';
     else if (hidden) board = a !== undefined ? '<span class="lock">🔒</span>' : '<span class="q">–</span>';
-    else if (done) { board = a !== undefined ? `<span class="on"><b>${a + 1}번</b><small>${esc(v.opts[a] || '')}</small></span>` : '<span class="q">–</span>'; cls = a !== undefined && win.includes(a) ? 'win' : 'lose'; }
+    else if (done) { board = a !== undefined ? `<span class="on"><b>${a + 1}번</b><small>${esc(v.opts[a] || '')}</small></span>` : '<span class="q">–</span>'; cls = v.tie ? '' : a !== undefined && win.includes(a) ? 'win' : 'lose'; }
     return `<div class="ct ${cls} ${done ? (flipNow ? 'flip' : '') : 'bob'}" style="--w:${w}px;--d:${(i % 12) * 70}ms">
       <img class="cf" src="${faceOf(id)}" alt=""><div class="cs">${bodySVG(p.outfit)}</div>
       <div class="cb">${board}</div><div class="cn">${esc(p.name)}</div></div>`;
@@ -489,7 +489,7 @@ function renderVote(force) {
     if (voteKey !== 'done' + v.n + (v.revealed ? 'r' : '')) {
       gridKey = ''; $('gbq').innerHTML = `<div class="vq"><span class="qn">Q${v.n}</span>${esc(v.q)}</div>
         <div class="gbopts">${v.opts.map((o, i) => `<div class="gbopt bar ${win.includes(i) ? 'win' : ''}" style="--p:${Math.round((counts[i] || 0) / sum * 100)}%"><i>${win.includes(i) ? '👑' : NUM[i]}</i>${esc(o)}<span>${counts[i] || 0}명 · ${Math.round((counts[i] || 0) / sum * 100)}%</span></div>`).join('')}</div>
-        <div class="vsub" style="margin:10px 0 0">${win.length ? `다수 답을 고른 분들은 휴대폰에서 <b>+${VOTE_PTS}점</b>을 확인하세요!` : '아무도 투표하지 않았어요.'} ${v.revealed ? '' : '🔒 누가 뭘 골랐는지는 비밀이에요.'}</div>`;
+        <div class="vsub" style="margin:10px 0 0">${v.tie ? '🤝 <b>동점!</b> 이번 문제는 아무도 점수를 받지 않아요.' : win.length ? `다수 답을 고른 분들은 휴대폰에서 <b>+${VOTE_PTS}점</b>을 확인하세요!` : '아무도 투표하지 않았어요.'} ${v.revealed ? '' : '🔒 누가 뭘 골랐는지는 비밀이에요.'}</div>`;
     }
     bar.innerHTML = `${v.revealed ? '<div class="vprog">👀 칠판 공개!</div>' : `<button class="rvbtn" id="vReveal">🙋 칠판 공개하기 <b>· 요청 ${reqs}명</b></button>`}<div style="flex:1"></div>
       <button class="big-btn dark" id="vNext" style="font-size:20px">다음 문제 ▶</button><button class="big-btn" id="vToDraw" style="font-size:20px">얼굴 그리기로 넘어가기 🎨</button>`;
@@ -504,7 +504,7 @@ function renderVote(force) {
     voteKey = key;
     const used = (state.voteUsed || '').split('|');
     if (!voteDraft) { const next = VOTE_PRESETS.find(p => !used.includes(p[0])) || VOTE_PRESETS[0]; voteDraft = { q: next[0], opts: next[1].slice() }; }
-    gridKey = ''; $('gbq').innerHTML = `<h2>🔔 ${v.n + 1}번 문제 준비 · 다수가 고를 것 같은 답을 맞히면 +${VOTE_PTS}점</h2>
+    gridKey = ''; $('gbq').innerHTML = `<h2>🔔 ${v.n + 1}번 문제 준비 · 다수가 고를 것 같은 답을 맞히면 +${VOTE_PTS}점 (동점이면 0점)</h2>
       <label class="vl">예시 질문 (누르면 채워져요)</label>
       <div class="vpre">${VOTE_PRESETS.map((p, i) => `<button data-pre="${i}" class="${used.includes(p[0]) ? 'used' : ''}">${esc(p[0])}</button>`).join('')}</div>
       <label class="vl">질문</label><input class="vin" id="vQ" maxlength="40" value="${esc(voteDraft.q)}">
@@ -536,11 +536,12 @@ async function startVote() {
 }
 async function closeVote() {
   const v = vs(); const { counts, box } = voteTally(v);
-  const max = Math.max(...counts); const win = max > 0 ? counts.map((c, i) => (c === max ? i : -1)).filter(i => i >= 0) : [];
+  const max = Math.max(...counts); const top = max > 0 ? counts.map((c, i) => (c === max ? i : -1)).filter(i => i >= 0) : [];
+  const tie = top.length > 1; const win = tie ? [] : top; // 동점이면 아무도 점수 없음
   const up = {};
   Object.entries(box).forEach(([id, i]) => { if (players[id] && win.includes(i)) up[id] = (vscore[id] || 0) + VOTE_PTS; });
   if (Object.keys(up).length) await db.update(`${R}/vscore`, up);
-  await db.update(`${R}/state`, { vote: { ...v, stage: 'done', counts, win } });
+  await db.update(`${R}/state`, { vote: { ...v, stage: 'done', counts, win, tie } });
 }
 $('voteBtn').onclick = () => db.update(`${R}/state`, { phase: 'vote', vote: state.vote && state.vote.stage === 'open' ? state.vote : { n: vs().n, stage: 'edit' } });
 
