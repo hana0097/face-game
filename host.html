@@ -7,7 +7,7 @@ window.PRES = new URLSearchParams(location.search).get('mode') === 'pres';
 if (window.PRES) document.documentElement.classList.add('pres');
 </script>
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '25';
+window.APP_V = '26';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -228,6 +228,15 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
     html:not(.pres) #mres .ml { font-weight: 800; color: var(--muted); font-size: 14px; }
     html:not(.pres) #mres .mv { font-size: 30px; font-weight: 900; margin: 4px 0; }
     html:not(.pres) #mres .ms { font-size: 13px; color: var(--muted); }
+    html:not(.pres) #mres { max-height: calc(100vh - 170px); overflow: auto; }
+    html:not(.pres) #mres .mbig { margin: 6px 0 8px; line-height: 1; }
+    html:not(.pres) #mres .mbig b { font-size: 64px; font-weight: 900; color: var(--accent); }
+    html:not(.pres) #mres .mbig span { font-size: 26px; font-weight: 900; color: var(--ink); }
+    html:not(.pres) #mres .mbar { height: 12px; background: #eceaf6; border-radius: 99px; overflow: hidden; margin: 0 4px 10px; }
+    html:not(.pres) #mres .mbar i { display: block; height: 100%; background: linear-gradient(90deg, #ff7a5c, var(--accent)); border-radius: 99px; transition: width .4s; }
+    html:not(.pres) #mres .mlist { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 12px; }
+    html:not(.pres) #mres .mlist span { background: #f4f1fb; border-radius: 10px; padding: 5px 10px; font-size: 13px; font-weight: 700; color: var(--muted); }
+    html:not(.pres) #mres .mlist span.ok { background: #e3f6ea; color: #1d7a45; }
     html:not(.pres) #controls { left: 12px; right: 12px; bottom: 12px; justify-content: stretch; }
     html:not(.pres) #controls .big-btn { flex: 1; font-size: 20px; padding: 14px; }
     html:not(.pres) #navchips { left: 12px; right: 12px; bottom: 86px; }
@@ -581,7 +590,7 @@ function renderControls() {
   // 휴대폰 진행자용 현재 상태 카드 (큰 화면에 무엇이 보이는지)
   const mr = $('mres'); const STAGE = r => r === 0 ? '두구두구… 발표 대기' : r <= 3 ? `${4 - r}위 발표` : r === 4 ? '얼굴 그리기 전체 순위' : r === maxReveal() ? '🏆 종합 순위' : '나머지 심사평';
   if (ph === 'results' && results) mr.innerHTML = `<div class="ml">📺 지금 큰 화면</div><div class="mv">${STAGE(results.revealed || 0)}</div><div class="ms">아래 버튼으로 다음 발표를 넘겨요</div>`;
-  else if (ph === 'drawing') mr.innerHTML = `<div class="ml">🎨 얼굴 그리기 진행 중</div><div class="mv" id="mDraw">${Object.values(players).filter(p => p.status === 'submitted').length} / ${Object.keys(players).length}명 제출</div><div class="ms">큰 화면에 그리는 모습이 보여요. 다 되면 마감하세요</div>`;
+  else if (ph === 'drawing') renderMDraw();
   else if (ph === 'judging') mr.innerHTML = '';
   else mr.innerHTML = '';
   // results navigation: ◀ back any time; jump chips once everything has been revealed
@@ -893,7 +902,19 @@ document.addEventListener('keydown', e => {
 const bodies = new Map(); // pid -> body
 let headSize = 130;
 function list() { return Object.entries(players).map(([id, p]) => ({ id, ...p })); }
+// 휴대폰 진행자: 얼굴 그리기 제출 현황 (참가자가 제출할 때마다 바로 갱신)
+function renderMDraw() {
+  if ((state.phase || 'lobby') !== 'drawing') return;
+  const all = Object.values(players), done = all.filter(p => p.status === 'submitted'), wip = all.filter(p => p.status !== 'submitted');
+  const pct = all.length ? Math.round(done.length / all.length * 100) : 0;
+  $('mres').innerHTML = `<div class="ml">🎨 얼굴 그리기 제출 현황</div>
+    <div class="mbig"><b>${done.length}</b><span> / ${all.length}명</span></div>
+    <div class="mbar"><i style="width:${pct}%"></i></div>
+    <div class="ms">${wip.length ? `아직 그리는 중 ${wip.length}명 · 다 되면 아래 [마감 & AI 심사]` : '🎉 모두 제출했어요! 마감해도 돼요'}</div>
+    <div class="mlist">${done.map(p => `<span class="ok">✅ ${esc(p.name)}</span>`).join('')}${wip.map(p => `<span>✏️ ${esc(p.name)}</span>`).join('')}</div>`;
+}
 function onPlayers() {
+  renderMDraw();
   const all = list(); const sub = all.filter(p => p.status === 'submitted').length;
   $('countChip').textContent = ['lobby', 'vote', 'chosung'].includes(state.phase || 'lobby') ? `참가 ${all.length}명` : `참가 ${all.length} · 제출 ${sub}`;
   $('lobbyCount').textContent = all.length;
