@@ -7,7 +7,7 @@ window.PRES = new URLSearchParams(location.search).get('mode') === 'pres';
 if (window.PRES) document.documentElement.classList.add('pres');
 </script>
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '19';
+window.APP_V = '20';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -52,6 +52,15 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   .ct .cf { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); top: 0; width: calc(var(--w) * .56); height: calc(var(--w) * .6); object-fit: cover; border-radius: 48% 48% 46% 46%; filter: drop-shadow(0 3px 0 rgba(0,0,0,.2)); }
   .ct .cs svg { width: 100%; height: auto; display: block; }
   .ct .cb { position: absolute; z-index: 3; left: 0; top: calc(var(--w) * .62); width: var(--w); height: calc(var(--w) * .56); background: #2e5b3e; border: calc(var(--w) * .045) solid #b07a43; border-radius: 10px; box-shadow: 0 6px 0 rgba(0,0,0,.3); display: flex; align-items: center; justify-content: center; text-align: center; color: #fbfbf2; font-weight: 900; font-size: calc(var(--w) * .16); line-height: 1.15; padding: 4px; word-break: keep-all; transform-origin: 50% 100%; }
+  /* 답을 고르면 칠판을 머리 위로 (골든벨 느낌) */
+  .ct .cs, .ct .cf, .ct .cb { transition: top .45s cubic-bezier(.3,1.5,.5,1), height .45s cubic-bezier(.3,1.5,.5,1); }
+  .ct .arm { position: absolute; z-index: 2; top: calc(var(--w) * .48); width: calc(var(--w) * .09); height: calc(var(--w) * .4); background: #f3d2b3; border-radius: 99px; box-shadow: inset -2px 0 0 rgba(0,0,0,.08); opacity: 0; transform: scaleY(.2); transform-origin: 50% 100%; transition: opacity .25s, transform .45s cubic-bezier(.3,1.5,.5,1); }
+  .ct .arm.l { left: calc(var(--w) * .03); rotate: -18deg; }
+  .ct .arm.r { right: calc(var(--w) * .03); rotate: 18deg; }
+  .ct.up .arm { opacity: 1; transform: scaleY(1); }
+  .ct.up .cb { top: 0; height: calc(var(--w) * .5); }
+  .ct.up .cf { top: calc(var(--w) * .4); }
+  .ct.up .cs { top: calc(var(--w) * .8); height: calc(var(--w) * .38); }
   .ct .cb .q { color: rgba(255,255,255,.35); font-size: calc(var(--w) * .3); }
   .ct .cb .ok { color: #c6f24e; font-size: calc(var(--w) * .28); }
   .ct .cb::before, .ct .cb::after { content: ''; position: absolute; bottom: calc(var(--w) * -.03); width: calc(var(--w) * .14); height: calc(var(--w) * .14); background: #f3d2b3; border-radius: 50%; box-shadow: 0 2px 0 rgba(0,0,0,.2); }
@@ -61,7 +70,7 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   .ct.flip .cb { animation: flip .6s cubic-bezier(.3,1.4,.5,1) both; animation-delay: var(--d); }
   @keyframes flip { 0% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
   .ct.win .cb { border-color: #f5b301; box-shadow: 0 0 0 4px #ffe27a, 0 0 26px rgba(255,214,77,.8); }
-  .ct.win::after { content: '+10'; position: absolute; top: 0; right: 0; z-index: 4; background: #ff5a4e; color: #fff; font-weight: 900; font-size: calc(var(--w) * .13); padding: 2px 8px; border-radius: 10px; animation: pop .5s .4s both cubic-bezier(.3,1.6,.5,1); }
+  .ct.win::after { content: '+10'; position: absolute; top: calc(var(--w) * -.1); right: calc(var(--w) * -.1); z-index: 4; background: #ff5a4e; color: #fff; font-weight: 900; font-size: calc(var(--w) * .13); padding: 2px 8px; border-radius: 10px; animation: pop .5s .4s both cubic-bezier(.3,1.6,.5,1); }
   @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
   .ct.lose { opacity: .5; }
   .ct.bob { animation: bob 2.4s ease-in-out infinite; animation-delay: var(--d); }
@@ -639,7 +648,9 @@ function renderGrid(v) {
     if (open) board = a !== undefined ? '<span class="ok">✔</span>' : '<span class="q">?</span>';
     else if (hidden) board = a !== undefined ? '<span class="lock">🔒</span>' : '<span class="q">–</span>';
     else if (done) { board = a !== undefined ? `<span class="on"><b>${a + 1}번</b><small>${esc(v.opts[a] || '')}</small></span>` : '<span class="q">–</span>'; cls = v.tie ? '' : a !== undefined && win.includes(a) ? 'win' : 'lose'; }
-    return `<div class="ct ${cls} ${done ? (flipNow ? 'flip' : '') : 'bob'}" style="--w:${w}px;--d:${(i % 12) * 70}ms">
+    const up = a !== undefined && v.stage !== 'edit'; // 답을 고른 사람은 칠판을 머리 위로 번쩍!
+    return `<div class="ct ${cls} ${up ? 'up' : ''} ${done ? (flipNow ? 'flip' : '') : 'bob'}" style="--w:${w}px;--d:${(i % 12) * 70}ms">
+      <i class="arm l"></i><i class="arm r"></i>
       <img class="cf" src="${faceOf(id)}" alt=""><div class="cs">${bodySVG(p.outfit)}</div>
       <div class="cb">${board}</div><div class="cn">${esc(p.name)}</div></div>`;
   }).join('') || '<div style="color:#dfe6ff;font-size:22px;font-weight:800">아직 참가자가 없어요. QR로 들어오면 여기 자리가 생겨요!</div>';
