@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '30';
+window.APP_V = '31';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -165,6 +165,20 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   .mychar small { color: var(--muted); font-size: 12px; font-weight: 600; }
   .mychar button { margin-top: 4px; border: 0; border-radius: 12px; padding: 8px 12px; font: inherit; font-weight: 800; font-size: 14px; background: #f6f3ff; color: var(--purple); }
   .mychar button:disabled { opacity: .5; }
+  .lk { text-align: center; padding: 18px 0 6px; display: flex; flex-direction: column; align-items: center; }
+  .lk .lkic { font-size: 64px; line-height: 1.1; }
+  .lk.spin .lkic { animation: gtpulse .5s ease-in-out infinite; }
+  .lk.win h1 { color: var(--accent); font-size: 40px; }
+  .lkgift { font-size: 22px; font-weight: 900; background: #fff4cf; border-radius: 16px; padding: 12px 18px; margin: 6px 0; }
+  .lkjoin { width: 210px; height: 210px; border-radius: 50%; border: 0; font: inherit; font-size: 38px; font-weight: 900; color: #3b2a00; background: radial-gradient(circle at 35% 30%, #fff1b0, #ffb84d); box-shadow: 0 8px 0 #d08a1e, 0 18px 40px rgba(208,138,30,.35); margin: 16px 0; animation: gtpulse 1.6s ease-in-out infinite; }
+  .lkjoin:active { transform: translateY(6px); box-shadow: 0 2px 0 #d08a1e; }
+  .lkcancel { margin-top: 12px; border: 0; background: #eceaf6; color: var(--muted); border-radius: 12px; padding: 10px 16px; font: inherit; font-weight: 800; }
+  .lkcnt { color: var(--muted); font-weight: 700; font-size: 14px; margin: 6px 0 2px; text-align: center; }
+  .lkw { background: #fff; border: 1px solid #e7e2f5; border-radius: 18px; padding: 12px 16px; margin-top: 10px; }
+  .lkw .lkwh { font-weight: 900; margin-bottom: 4px; }
+  .lkw .r { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px dashed #eee; font-weight: 700; }
+  .lkw .r.me { color: var(--accent); }
+  .lkw small { color: var(--muted); }
   .gscore b { color: var(--accent); font-size: 16px; margin: 0 2px; }
   .gwait { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-bottom: 30px; }
   .gwait .ic { width: 88px; height: 88px; border-radius: 28px; background: #1f2a6b; display: flex; align-items: center; justify-content: center; font-size: 46px; box-shadow: 0 10px 24px rgba(31,42,107,.25); }
@@ -204,7 +218,7 @@ const STROKE_KEY = `facegame-strokes-${room}`;
 // demo mode: each tab is a separate participant
 const store = DEMO ? sessionStorage : localStorage;
 let pid = store.getItem(PID_KEY);
-let db, state = {}, players = {}, results = null, view = '', vscore = {}, myVotes = {}, rvq = {}, cscore = {}, cqPressed = '', cqLast = '';
+let db, state = {}, players = {}, results = null, view = '', vscore = {}, myVotes = {}, rvq = {}, cscore = {}, cqPressed = '', cqLast = '', lucky = {};
 try { myVotes = JSON.parse(store.getItem(`facegame-votes-${room}`)) || {}; } catch {}
 
 const S = 600; // internal canvas size
@@ -221,8 +235,8 @@ const vmode = () => ((state.vote && state.vote.stage !== 'edit' && state.vote.mo
 const MW = m => m === 'minor' ? { name: '소수결', icon: '🔕', most: '가장 적은', grp: '소수' } : { name: '다수결', icon: '🔔', most: '가장 많은', grp: '다수' };
 const SECRET = ['lobby', 'vote', 'chosung']; // 얼굴 그리기 시작 전에는 '워크샵'으로만 보여요
 const isSecret = () => SECRET.includes(state.phase || 'lobby');
-const header = () => isSecret()
-  ? `${banner()}<div class="gbar"><span class="gchip">${state.phase === 'vote' ? `${MW(vmode()).icon} ${MW(vmode()).name} 게임` : state.phase === 'chosung' ? '⚡ 초성 퀴즈' : '🎉 워크샵'}</span><span class="groom">방 ${esc(room)}</span></div>`
+const header = () => (isSecret() || state.phase === 'lucky')
+  ? `${banner()}<div class="gbar"><span class="gchip">${state.phase === 'vote' ? `${MW(vmode()).icon} ${MW(vmode()).name} 게임` : state.phase === 'chosung' ? '⚡ 초성 퀴즈' : state.phase === 'lucky' ? '🎁 럭키드로우' : '🎉 워크샵'}</span><span class="groom">방 ${esc(room)}</span></div>`
   : `${banner()}<div class="brand">🎨 얼굴 그리기 대회 <small>방 ${esc(room)}</small></div><div class="theme">주제: <b>${esc(state.theme || DEFAULT_THEME)}</b></div>`;
 
 (async () => {
@@ -233,6 +247,7 @@ const header = () => isSecret()
   db.on(`${R}/vscore`, v => { vscore = v || {}; if (view === 'vote') renderVote(); });
   db.on(`${R}/rvq`, v => { rvq = v || {}; if (view === 'vote') renderVote(); });
   db.on(`${R}/cscore`, v => { cscore = v || {}; if (view === 'cq') renderCq(); });
+  db.on(`${R}/lucky`, v => { lucky = v || {}; if (view === 'lucky') renderLucky(); });
 })().catch(e => { app.innerHTML = `<div class="center">연결에 실패했어요 😢<br><small>${esc(e.message)}</small></div>`; });
 
 /* ───────────── router ───────────── */
@@ -248,7 +263,8 @@ function render(fromPlayers) {
     db.update(`${R}/players/${pid}`, { drawing: exportPNG(400), status: 'submitted', partial: true, submittedAt: db.now() });
   }
   let next;
-  if (!m) next = (phase === 'lobby' || phase === 'drawing' || phase === 'vote' || phase === 'chosung') ? 'join' : 'closed';
+  if (!m) next = (phase === 'lobby' || phase === 'drawing' || phase === 'vote' || phase === 'chosung' || phase === 'lucky') ? 'join' : 'closed';
+  else if (phase === 'lucky') next = 'lucky';
   else if (phase === 'vote') next = 'vote';
   else if (phase === 'chosung') next = 'cq';
   else if (phase === 'lobby') next = 'wait';
@@ -263,13 +279,34 @@ function render(fromPlayers) {
     if (view === 'results') renderResults();
     if (view === 'vote' && !fromPlayers) renderVote();
     if (view === 'cq') renderCq();
+    if (view === 'lucky') renderLucky();
     if (view === 'draw') { const t = document.getElementById('themeTxt'); if (t) t.textContent = state.theme || DEFAULT_THEME; }
     return;
   }
   view = next;
-  ({ join: renderJoin, closed: renderClosed, wait: renderWait, draw: renderDraw, done: renderDone, judging: renderJudging, results: renderResults, vote: renderVote, cq: renderCq })[view]();
+  ({ join: renderJoin, closed: renderClosed, wait: renderWait, draw: renderDraw, done: renderDone, judging: renderJudging, results: renderResults, vote: renderVote, cq: renderCq, lucky: renderLucky })[view]();
 }
 
+/* ───────────── 🎁 럭키드로우 ───────────── */
+let lkTimer = null;
+const josa = (w, a, b) => { const c = (w || '').charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c <= 11171 && c % 28 ? a : b; };
+function renderLucky() {
+  const L = lucky || {}, ents = L.entries || {}, wins = L.winners ? Object.values(L.winners) : [], s = L.spin, m = me() || {};
+  const sp = !!(s && db.now() < s.at + 4000);
+  clearTimeout(lkTimer); if (sp) lkTimer = setTimeout(renderLucky, s.at + 4000 - db.now() + 60);
+  const shown = sp ? wins.slice(0, -1) : wins, mine = shown.filter(w => w.id === pid), joined = !!ents[pid];
+  const giver = (L.giver ?? '은경님').trim();
+  let main;
+  if (sp) main = `<div class="lk spin"><div class="lkic">🥁</div><h1>두구두구…</h1><p class="sub">「${esc(s.gift)}」 추첨 중!<br>대형 화면을 봐요 👀</p></div>`;
+  else if (mine.length) main = `<div class="lk win"><div class="lkic">🎉</div><h1>당첨!</h1>${mine.map(w => `<div class="lkgift">🎁 ${esc(w.gift)}</div>`).join('')}${giver ? `<p class="sub">${esc(giver)}께 감사 인사 잊지 마세요 💛</p>` : ''}</div>`;
+  else if (joined) main = `<div class="lk"><div class="lkic">🍀</div><h1>참여 완료!</h1><p class="sub">대형 화면에서 추첨을 기다려요</p><button class="lkcancel" id="lkOut">참여 취소</button></div>`;
+  else main = `<div class="lk"><h1>🎁 럭키드로우</h1><p class="sub">${giver ? `<b>${esc(giver)}</b>${josa(giver, '이', '가')} 준비한 ` : ''}깜짝 선물 추첨!<br>참여하고 싶으면 눌러요</p><button class="lkjoin" id="lkIn">🎁 참여</button></div>`;
+  const list = shown.length ? shown.map(w => `<div class="r ${w.id === pid ? 'me' : ''}"><span>🎁 ${esc(w.gift)}</span><b>${esc(w.name)}</b></div>`).join('') : '<small>아직 추첨 전이에요</small>';
+  app.innerHTML = `${header()}${main}<div class="lkcnt">🙋 지금 ${Object.keys(ents).length}명 참여 중</div><div class="lkw"><div class="lkwh">🏆 당첨자</div>${list}</div>`;
+  const i = document.getElementById('lkIn'), o = document.getElementById('lkOut');
+  if (i) i.onclick = () => { i.disabled = true; db.set(`${R}/lucky/entries/${pid}`, { name: m.name || '참가자', at: db.now() }); };
+  if (o) o.onclick = () => { o.disabled = true; db.set(`${R}/lucky/entries/${pid}`, null); };
+}
 /* ───────────── join ───────────── */
 function renderJoin() {
   app.innerHTML = `${header()}
