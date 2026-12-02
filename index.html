@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '29';
+window.APP_V = '30';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -302,7 +302,7 @@ function renderClosed() {
 
 /* ───────────── 게임 캐릭터 (1·2번 게임 큰 화면에 나오는 얼굴) ───────────── */
 const myFace = () => { const m = me() || {}; return charFaceURL(m.cface ?? seedOf(pid), m.gender); };
-function charHTML() { return `<div class="mychar"><img src="${myFace()}" alt=""><div class="mc"><b>내 게임 캐릭터</b><small>1·2번 게임 큰 화면에 나와요 · 게임 시작 전까지만 바꿀 수 있어요</small><button id="reroll">🎲 다른 얼굴로 바꾸기</button></div></div>`; }
+function charHTML() { return `<div class="mychar"><img src="${myFace()}" alt=""><div class="mc"><b>내 게임 캐릭터</b><small>게임하는동안 보여줄 캐릭터를 골라요</small><button id="reroll">🎲 다른 얼굴로 바꾸기</button></div></div>`; }
 // 얼굴 바꾸기는 게임 시작 전(입장 대기 화면)에만 제공해요
 function bindChar() { const b = document.getElementById('reroll'); if (b) b.onclick = () => { const s = Math.floor(Math.random() * 4e9); db.update(`${R}/players/${pid}`, { cface: s }); const img = b.closest('.mychar').querySelector('img'); img.src = charFaceURL(s, (me() || {}).gender); }; }
 /* ───────────── wait (lobby) ───────────── */
