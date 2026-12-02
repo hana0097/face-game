@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '27';
+window.APP_V = '28';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -158,6 +158,13 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   .gcard.good { background: #e3f6ea; color: #1d7a45; }
   .gcard.me { background: #fff4cc; box-shadow: inset 0 0 0 3px #f5b301; font-size: 20px; }
   .gscore { margin: 18px auto 0; width: fit-content; background: #fff; border: 1px solid #e7e2f5; border-radius: 999px; padding: 7px 14px; font-size: 13.5px; color: var(--muted); font-weight: 700; }
+  .mychar { display: flex; align-items: center; gap: 14px; margin: 16px auto 0; background: #fff; border: 1px solid #e7e2f5; border-radius: 20px; padding: 10px 14px; text-align: left; width: fit-content; max-width: 100%; }
+  .mychar img { width: 76px; height: 76px; background: #2c4fb8; border-radius: 16px; flex: none; }
+  .mychar .mc { display: flex; flex-direction: column; gap: 3px; }
+  .mychar b { font-size: 15px; }
+  .mychar small { color: var(--muted); font-size: 12px; font-weight: 600; }
+  .mychar button { margin-top: 4px; border: 0; border-radius: 12px; padding: 8px 12px; font: inherit; font-weight: 800; font-size: 14px; background: #f6f3ff; color: var(--purple); }
+  .mychar button:disabled { opacity: .5; }
   .gscore b { color: var(--accent); font-size: 16px; margin: 0 2px; }
   .gwait { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-bottom: 30px; }
   .gwait .ic { width: 88px; height: 88px; border-radius: 28px; background: #1f2a6b; display: flex; align-items: center; justify-content: center; font-size: 46px; box-shadow: 0 10px 24px rgba(31,42,107,.25); }
@@ -187,7 +194,7 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
 </div>
 
 <script type="module">
-import { initDB, DEMO, params, uid, esc, roomPath, avatarHTML, DEFAULT_THEME, OUTFITS, OUTFIT_COLORS, DEFAULT_OUTFIT, bodySVG } from './shared.js?v=4';
+import { initDB, DEMO, params, uid, esc, roomPath, avatarHTML, DEFAULT_THEME, OUTFITS, OUTFIT_COLORS, DEFAULT_OUTFIT, bodySVG, charFaceURL, seedOf } from './shared.js?v=5';
 
 const room = (params.get('room') || 'MAIN').toUpperCase();
 const R = roomPath(room);
@@ -293,6 +300,10 @@ function renderClosed() {
   app.innerHTML = `${header()}<div class="center"><div style="font-size:56px">⏰</div><h1>참가가 마감됐어요</h1><p class="sub">대형 화면에서 결과를 함께 봐요!</p></div>`;
 }
 
+/* ───────────── 게임 캐릭터 (1·2번 게임 큰 화면에 나오는 얼굴) ───────────── */
+const myFace = () => { const m = me() || {}; return charFaceURL(m.cface ?? seedOf(pid), m.gender); };
+function charHTML() { return `<div class="mychar"><img src="${myFace()}" alt=""><div class="mc"><b>내 게임 캐릭터</b><small>1·2번 게임 큰 화면에 나와요</small><button id="reroll">🎲 다른 얼굴로 바꾸기</button></div></div>`; }
+function bindChar() { const b = document.getElementById('reroll'); if (b) b.onclick = () => { b.disabled = true; db.update(`${R}/players/${pid}`, { cface: Math.floor(Math.random() * 4e9) }); }; }
 /* ───────────── wait (lobby) ───────────── */
 function renderWait() {
   const m = me();
@@ -300,8 +311,8 @@ function renderWait() {
     <div class="mini bounce" id="waitAv"><div class="av">${avatarHTML({ name: m.name, outfit: tool.outfit })}</div></div>
     <h1>${esc(m.name)}님 입장 완료!</h1>
     <p class="sub">곧 게임이 시작돼요! 🎉<br>그동안 입을 옷을 골라보세요 👕</p>
-    ${pickerHTML()}</div>`;
-  bindPicker(() => { const w = document.getElementById('waitAv'); if (w) w.innerHTML = `<div class="av">${avatarHTML({ name: me().name, outfit: tool.outfit })}</div>`; });
+    ${charHTML()}${pickerHTML()}</div>`;
+  bindChar(); bindPicker(() => { const w = document.getElementById('waitAv'); if (w) w.innerHTML = `<div class="av">${avatarHTML({ name: me().name, outfit: tool.outfit })}</div>`; });
   syncOutfit();
 }
 
@@ -312,8 +323,8 @@ function renderCq() {
   const nm = id => (players[id] && players[id].name) || '누군가';
   if (c.stage === 'edit' || !c.n) {
     app.innerHTML = `${header()}<div class="gwait"><div class="ic">⚡</div><h1>${esc(m.name)}님, 초성 퀴즈!</h1>
-      <div class="gsteps"><div><b>1</b>초성이 나오면 [정답] 버튼을 가장 먼저 눌러요</div><div><b>2</b>내 차례가 되면 큰 소리로 정답을 외쳐요</div><div><b>3</b>맞히면 +10점, 틀리면 다른 2명이 더 틀릴 때까지 쉬어요</div></div>${sc}</div>`;
-    return;
+      <div class="gsteps"><div><b>1</b>초성이 나오면 [정답] 버튼을 가장 먼저 눌러요</div><div><b>2</b>내 차례가 되면 큰 소리로 정답을 외쳐요</div><div><b>3</b>맞히면 +10점, 틀리면 다른 2명이 더 틀릴 때까지 쉬어요</div></div>${charHTML()}${sc}</div>`;
+    bindChar(); return;
   }
   const key = c.n + c.stage + (c.buzz || '');
   if (key !== cqLast) { cqPressed = ''; cqLast = key; } // 단계가 바뀌면(오답 후 재오픈 포함) 버튼 다시
@@ -366,7 +377,8 @@ function renderVote() {
     return;
   }
   app.innerHTML = `${header()}<div class="gwait"><div class="ic">${mw.icon}</div><h1>${esc(m.name)}님, ${mw.name} 게임!</h1>
-    <div class="gsteps"><div><b>1</b>대형 화면에 질문이 나와요</div><div><b>2</b>${mw.most} 사람이 고를 것 같은 답을 골라요</div><div><b>3</b>${mw.grp}와 같으면 +10점 (동점이면 0점)</div></div>${sc}</div>`;
+    <div class="gsteps"><div><b>1</b>대형 화면에 질문이 나와요</div><div><b>2</b>${mw.most} 사람이 고를 것 같은 답을 골라요</div><div><b>3</b>${mw.grp}와 같으면 +10점 (동점이면 0점)</div></div>${charHTML()}${sc}</div>`;
+  bindChar();
 }
 
 /* ───────────── outfit picker ───────────── */
