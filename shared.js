@@ -184,5 +184,83 @@ export function botFace(size = 400) {
   g.beginPath(); g.arc(S / 2, S * 0.66, S * r(0.06, 0.12), r(0.1, 0.4) * Math.PI, r(0.6, 0.9) * Math.PI); g.stroke();
   return c.toDataURL('image/png');
 }
+/* 게임 캐릭터 얼굴 (1·2번 게임용): seed + 성별로 매번 같은 얼굴이 나와요 */
+function rng(seed) { let a = (seed >>> 0) || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+export function seedOf(str) { let h = 2166136261; for (const ch of String(str)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+const C_SKIN = ['#ffe3cf', '#fbd5b5', '#f6c89f', '#eeb98e', '#dca27a', '#c98e64'];
+const C_HAIR_M = ['#1f1b1b', '#2e2420', '#4a3226', '#6b4426', '#8a5a33', '#3b3f58', '#c9a14a'];
+const C_HAIR_F = ['#1f1b1b', '#3a2a22', '#5a3a26', '#7d4f2c', '#a8673a', '#d7a24f', '#b8566e', '#6a4c93'];
+export function charFace(seed, gender) {
+  const R = rng(seed), pick = a => a[Math.floor(R() * a.length)], ch = p => R() < p;
+  const g = gender === 'f' || gender === 'm' ? gender : (R() < 0.5 ? 'f' : 'm'), F = g === 'f';
+  const skin = pick(C_SKIN), hair = pick(F ? C_HAIR_F : C_HAIR_M);
+  const dk = 'rgba(0,0,0,.18)', line = '#3a2a2a';
+  let back = '', front = '', acc = '', extra = '';
+  // ── 머리 모양 ──
+  if (F) {
+    const st = pick(['long', 'bob', 'pony', 'buns', 'wavy', 'side', 'twin']);
+    if (st === 'long' || st === 'side') back = `<path d="M17 50 Q13 20 50 14 Q87 20 83 50 L86 96 Q70 100 60 92 L40 92 Q30 100 14 96 Z" fill="${hair}"/>`;
+    if (st === 'wavy') back = `<path d="M17 48 Q13 18 50 14 Q87 18 83 48 Q90 62 84 74 Q91 86 82 96 Q70 100 62 90 L38 90 Q30 100 18 96 Q9 86 16 74 Q10 62 17 48 Z" fill="${hair}"/>`;
+    if (st === 'bob') back = `<path d="M16 52 Q12 18 50 14 Q88 18 84 52 L85 78 Q80 84 72 80 L28 80 Q20 84 15 78 Z" fill="${hair}"/>`;
+    if (st === 'pony') back = `<path d="M74 30 Q98 34 92 62 Q90 80 80 88 Q86 66 78 50 Z" fill="${hair}"/><circle cx="76" cy="30" r="5" fill="${pick(['#ff6b8b', '#4870f5', '#ffd34d', '#7bd389'])}"/>`;
+    if (st === 'buns') back = `<circle cx="24" cy="22" r="12" fill="${hair}"/><circle cx="76" cy="22" r="12" fill="${hair}"/>`;
+    if (st === 'twin') back = `<path d="M20 44 Q2 56 8 84 Q12 92 18 88 Q12 70 24 56 Z M80 44 Q98 56 92 84 Q88 92 82 88 Q88 70 76 56 Z" fill="${hair}"/>`;
+    front = st === 'side'
+      ? `<path d="M19 54 Q14 16 52 15 Q86 18 81 54 Q76 34 64 28 Q46 40 24 40 Q20 46 19 54 Z" fill="${hair}"/>`
+      : `<path d="M19 54 Q14 16 50 15 Q86 16 81 54 Q78 40 70 34 L66 42 L60 33 L52 41 L46 32 L38 41 L33 33 Q24 40 19 54 Z" fill="${hair}"/>`;
+    if (ch(0.45)) { const c = pick(['#ff6b8b', '#ff9fc0', '#4870f5', '#ffd34d', '#9b6cf0']); acc = ch(0.5)
+      ? `<g transform="translate(70 26) rotate(20)"><path d="M0 0 L-9 -6 L-9 6 Z M0 0 L9 -6 L9 6 Z" fill="${c}"/><circle r="2.6" fill="${c}"/></g>`
+      : `<path d="M24 30 Q50 12 76 30" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`; }
+  } else {
+    const st = pick(['short', 'spiky', 'part', 'buzz', 'curly', 'swept', 'cap']);
+    if (st === 'short') front = `<path d="M19 52 Q16 17 50 15 Q84 17 81 52 Q76 36 62 33 Q52 38 40 33 Q26 37 19 52 Z" fill="${hair}"/>`;
+    if (st === 'spiky') front = `<path d="M19 52 Q16 30 22 24 L20 14 L32 20 L36 8 L46 17 L54 6 L60 17 L70 9 L72 21 L82 18 L79 30 Q84 38 81 52 Q74 36 50 34 Q28 36 19 52 Z" fill="${hair}"/>`;
+    if (st === 'part') front = `<path d="M19 54 Q15 16 52 15 Q85 18 81 54 Q79 38 72 31 Q54 37 33 28 Q24 38 19 54 Z" fill="${hair}"/>`;
+    if (st === 'buzz') front = `<path d="M20 47 Q21 20 50 19 Q79 20 80 47 Q68 30 50 30 Q32 30 20 47 Z" fill="${hair}"/>`;
+    if (st === 'curly') front = [[24, 34], [32, 24], [43, 19], [55, 18], [66, 22], [75, 31], [21, 45], [79, 44], [38, 30], [52, 28], [64, 30]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="8.5" fill="${hair}"/>`).join('');
+    if (st === 'swept') front = `<path d="M19 52 Q14 16 54 14 Q90 18 82 50 Q80 36 74 30 Q60 26 44 36 Q34 42 24 40 Q20 46 19 52 Z" fill="${hair}"/>`;
+    if (st === 'cap') { const c = pick(['#4870f5', '#e85d5d', '#2b2f3a', '#5cb85c', '#ffd34d']); front = `<path d="M19 50 Q18 40 24 38 L76 38 Q82 40 81 50 Q76 42 50 42 Q24 42 19 50 Z" fill="${hair}"/><path d="M18 40 Q18 12 50 12 Q82 12 82 40 Z" fill="${c}"/><path d="M50 38 Q74 36 92 42 Q78 46 50 44 Z" fill="${c}" stroke="${dk}" stroke-width="1"/><circle cx="50" cy="14" r="2.5" fill="${dk}"/>`; }
+  }
+  // ── 얼굴 ──
+  const face = `<ellipse cx="22" cy="60" rx="5.5" ry="7" fill="${skin}"/><ellipse cx="78" cy="60" rx="5.5" ry="7" fill="${skin}"/>
+    <path d="M20 50 Q20 30 50 30 Q80 30 80 50 L80 60 Q80 88 50 90 Q20 88 20 60 Z" fill="${skin}"/>`;
+  // 눈
+  const ey = 60, ex = [38, 62];
+  const eT = pick(F ? ['big', 'big', 'sparkle', 'happy', 'wink', 'round'] : ['big', 'dot', 'happy', 'wink', 'round', 'cool']);
+  const irisC = pick(['#2b1d16', '#3a2a22', '#24314f', '#2c4a2a', '#4a2a4a']);
+  let eyes = '';
+  const openEye = (x, big) => `<ellipse cx="${x}" cy="${ey}" rx="${big ? 5.6 : 4.4}" ry="${big ? 7 : 5.4}" fill="${irisC}"/><circle cx="${x + 1.8}" cy="${ey - 2.4}" r="${big ? 2.1 : 1.6}" fill="#fff"/><circle cx="${x - 1.6}" cy="${ey + 2.6}" r="1" fill="#fff" opacity=".8"/>`;
+  const closed = x => `<path d="M${x - 5} ${ey + 1} Q${x} ${ey - 5} ${x + 5} ${ey + 1}" fill="none" stroke="${line}" stroke-width="2.4" stroke-linecap="round"/>`;
+  ex.forEach((x, i) => {
+    if (eT === 'big' || eT === 'sparkle') eyes += openEye(x, true) + (eT === 'sparkle' ? `<path d="M${x - 1} ${ey + 1} l1 -2 l1 2 l2 1 l-2 1 l-1 2 l-1 -2 l-2 -1 Z" fill="#fff"/>` : '');
+    else if (eT === 'round') eyes += `<circle cx="${x}" cy="${ey}" r="5.5" fill="#fff" stroke="${line}" stroke-width="1.4"/><circle cx="${x + 0.8}" cy="${ey + 0.6}" r="3.2" fill="${irisC}"/><circle cx="${x + 1.8}" cy="${ey - 0.6}" r="1.1" fill="#fff"/>`;
+    else if (eT === 'dot') eyes += `<ellipse cx="${x}" cy="${ey}" rx="2.8" ry="3.6" fill="${line}"/><circle cx="${x + 1}" cy="${ey - 1.2}" r=".9" fill="#fff"/>`;
+    else if (eT === 'happy') eyes += closed(x);
+    else if (eT === 'wink') eyes += i === 1 ? closed(x) : openEye(x, true);
+    else if (eT === 'cool') eyes += `<path d="M${x - 5} ${ey} L${x + 5} ${ey}" stroke="${line}" stroke-width="2.6" stroke-linecap="round"/><circle cx="${x}" cy="${ey + 1.6}" r="2" fill="${line}"/>`;
+    if (F && eT !== 'happy' && !(eT === 'wink' && i === 1)) { const s = i ? 1 : -1; eyes += `<path d="M${x + s * 4.5} ${ey - 5} l${s * 3} -2.5 M${x + s * 5.5} ${ey - 2.5} l${s * 3} -1" stroke="${line}" stroke-width="1.5" stroke-linecap="round"/>`; }
+  });
+  // 눈썹
+  const bw = F ? 1.6 : 2.8, by = ey - (F ? 11 : 10), tilt = pick([0, 0, -2, 2]);
+  const brows = ex.map((x, i) => { const s = i ? 1 : -1; return `<path d="M${x - 5} ${by + (i ? tilt : -tilt) * 0} Q${x} ${by - 3 - (F ? 0 : 0.5)} ${x + 5} ${by + (s * tilt)}" fill="none" stroke="${F ? hair : '#2b2020'}" stroke-width="${bw}" stroke-linecap="round" opacity=".9"/>`; }).join('');
+  // 볼터치
+  const blush = (F || ch(0.35)) ? `<ellipse cx="30" cy="71" rx="5.5" ry="3" fill="#ff8aa6" opacity="${F ? .55 : .35}"/><ellipse cx="70" cy="71" rx="5.5" ry="3" fill="#ff8aa6" opacity="${F ? .55 : .35}"/>` : '';
+  // 코
+  const nose = `<path d="M49 66 Q50 69 51.5 68" fill="none" stroke="${dk}" stroke-width="1.6" stroke-linecap="round"/>`;
+  // 입
+  const lip = F ? pick(['#e2557a', '#d94d6a', '#e86a6a']) : '#b8444a';
+  const mT = pick(['smile', 'open', 'cat', 'grin', 'o', 'smile']);
+  let mouth = '';
+  if (mT === 'smile') mouth = `<path d="M43 76 Q50 82 57 76" fill="none" stroke="${F ? lip : line}" stroke-width="2.4" stroke-linecap="round"/>`;
+  if (mT === 'open') mouth = `<path d="M42 75 Q50 76 58 75 Q57 85 50 85 Q43 85 42 75 Z" fill="#8a2b35"/><path d="M45 81 Q50 79 55 81 Q53 85 50 85 Q47 85 45 81 Z" fill="#ff8a9a"/>`;
+  if (mT === 'cat') mouth = `<path d="M43 76 Q46.5 80 50 76 Q53.5 80 57 76" fill="none" stroke="${F ? lip : line}" stroke-width="2.2" stroke-linecap="round"/>`;
+  if (mT === 'grin') mouth = `<path d="M41 75 Q50 76 59 75 Q58 84 50 84 Q42 84 41 75 Z" fill="#fff" stroke="${line}" stroke-width="1.6"/><path d="M42 78.5 L58 78.5" stroke="${line}" stroke-width="1"/>`;
+  if (mT === 'o') mouth = `<ellipse cx="50" cy="78" rx="3.4" ry="4" fill="#8a2b35"/>`;
+  // 안경 (남녀 모두 가끔)
+  if (ch(F ? 0.18 : 0.3)) { const gc = pick(['#2b2f3a', '#7a4b2a', '#4870f5']); const sq = ch(0.5);
+    extra += ex.map(x => sq ? `<rect x="${x - 8}" y="${ey - 7}" width="16" height="13" rx="3" fill="rgba(255,255,255,.18)" stroke="${gc}" stroke-width="2"/>` : `<circle cx="${x}" cy="${ey}" r="8" fill="rgba(255,255,255,.18)" stroke="${gc}" stroke-width="2"/>`).join('') + `<path d="M${ex[0] + 8} ${ey - 1} Q50 ${ey - 4} ${ex[1] - 8} ${ey - 1}" fill="none" stroke="${gc}" stroke-width="2"/>`; }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${back}${face}${blush}${eyes}${brows}${nose}${mouth}${extra}${front}${acc}</svg>`;
+}
+export function charFaceURL(seed, gender) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(charFace(seed, gender)); }
 export const BOT_NAMES = ['김병철', '이화경', '박은경', '최민규', '정하늘', '김다윤', '오세훈', '한지민', '윤도현', '서지수', '장영호', '배수아'];
 export const BOT_POINTS = ['후드티 쓴 훈남', '안경이 포인트', '월요일 아침 표정', '웃는 눈이 매력', '머리 자르기 전날', '회의 중 집중모드', '커피 수혈 직후', '야근 3일차', '퇴근 5분 전', '점심 메뉴 고민 중'];
