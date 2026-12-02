@@ -7,7 +7,7 @@ window.PRES = new URLSearchParams(location.search).get('mode') === 'pres';
 if (window.PRES) document.documentElement.classList.add('pres');
 </script>
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '28';
+window.APP_V = '29';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -49,7 +49,7 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   /* 사람 모양: 앞에서부터 [칠판+손] → [얼굴] → [몸통] */
   .ct { --w: 140px; width: var(--w); height: calc(var(--w) * 1.2 + 34px); position: relative; }
   .ct .cs { position: absolute; z-index: 1; left: 50%; transform: translateX(-50%); top: calc(var(--w) * .40); width: calc(var(--w) * .86); height: calc(var(--w) * .3); overflow: hidden; }
-  .ct .cf { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); top: 0; width: calc(var(--w) * .56); height: calc(var(--w) * .6); object-fit: cover; border-radius: 48% 48% 46% 46%; filter: drop-shadow(0 3px 0 rgba(0,0,0,.2)); }
+  .ct .cf { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); top: 0; width: calc(var(--w) * .56); height: calc(var(--w) * .6); object-fit: contain; filter: drop-shadow(0 3px 0 rgba(0,0,0,.2)); }
   .ct .cs svg { width: 100%; height: auto; display: block; }
   .ct .cb { position: absolute; z-index: 3; left: 0; top: calc(var(--w) * .62); width: var(--w); height: calc(var(--w) * .56); background: #2e5b3e; border: calc(var(--w) * .045) solid #b07a43; border-radius: 10px; box-shadow: 0 6px 0 rgba(0,0,0,.3); display: flex; align-items: center; justify-content: center; text-align: center; color: #fbfbf2; font-weight: 900; font-size: calc(var(--w) * .16); line-height: 1.15; padding: 4px; word-break: keep-all; transform-origin: 50% 100%; }
   /* 답을 고르면 칠판을 머리 위로 (골든벨 느낌) */
@@ -153,6 +153,7 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   .prog i { display: block; height: 100%; background: #ffe27a; border-radius: 99px; transition: width .4s; }
   #cq .status.wait { animation: breathe 1.8s ease-in-out infinite; }
   @keyframes breathe { 50% { opacity: .55; } }
+  #cq .cqav { width: 1.5em; height: 1.5em; vertical-align: middle; margin: -.3em .25em -.2em 0; }
   #cq .win { display: inline-block; margin-top: 18px; background: #fff; color: var(--ink); border-radius: 20px; padding: 12px 28px; font-size: 34px; font-weight: 900; box-shadow: 0 0 0 6px #ffe27a; }
   /* ── 종합 순위 (v18) ── */
   .tot { width: min(1200px, 94vw); display: flex; flex-direction: column; align-items: center; max-height: 92vh; }
@@ -486,7 +487,7 @@ window.HOST_UNLOCK = new Promise(res => {
 <canvas id="confetti"></canvas>
 
 <script type="module">
-import { initDB, DEMO, params, uid, esc, roomPath, avatarHTML, DEFAULT_THEME, botFace, BOT_NAMES, BOT_POINTS, randomOutfit, bodySVG } from './shared.js?v=4';
+import { initDB, DEMO, params, uid, esc, roomPath, avatarHTML, DEFAULT_THEME, botFace, BOT_NAMES, BOT_POINTS, randomOutfit, bodySVG, charFaceURL, seedOf } from './shared.js?v=5';
 
 /* ───────────── room & settings ───────────── */
 const genCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
@@ -651,7 +652,9 @@ function voteTopHTML() {
   return `<label class="vl">🏅 다수결·소수결 누적 점수 (문제당 ${VOTE_PTS}점)</label><div class="vtop">${list.map(x => `<span>${esc(x.n)}<b>${x.s}</b></span>`).join('')}</div>`;
 }
 const faceCache = new Map();
-const faceOf = id => { if (!faceCache.has(id)) faceCache.set(id, botFace(160)); return faceCache.get(id); };
+// 1·2번 게임 캐릭터 얼굴: 성별에 맞는 게임 아바타. cface(랜덤 seed)를 바꾸면 얼굴이 바뀌어요
+const faceOf = id => { const p = players[id] || {}; const s = p.cface ?? seedOf(id), k = s + '|' + (p.gender || ''); if (!faceCache.has(k)) faceCache.set(k, charFaceURL(s, p.gender)); return faceCache.get(k); };
+async function shuffleFaces() { await Promise.all(Object.keys(players).map(id => db.update(`${R}/players/${id}`, { cface: Math.floor(Math.random() * 4e9) }))); }
 const NUM = ['①', '②', '③', '④', '⑤'];
 function fitContestants(n) {
   const g = $('gbgrid'); const W = g.clientWidth || innerWidth - 48, H = g.clientHeight || 400;
@@ -663,7 +666,7 @@ function renderGrid(v) {
   const list = Object.entries(players).sort((a, b) => (a[1].joinedAt || 0) - (b[1].joinedAt || 0));
   const box = votes[v.n] || {}, win = v.win || [], open = v.stage === 'open', rev = v.stage === 'done' && !!v.revealed, done = rev;
   const hidden = open || (v.stage === 'done' && !rev); // 익명: 공개 전엔 제출 여부만
-  const key = JSON.stringify([v.stage, v.n, rev, list.map(([id, p]) => [id, p.name, hidden ? box[id] !== undefined : box[id]]), innerWidth, innerHeight]);
+  const key = JSON.stringify([v.stage, v.n, rev, list.map(([id, p]) => [id, p.name, p.cface, p.gender, hidden ? box[id] !== undefined : box[id]]), innerWidth, innerHeight]);
   if (key === gridKey) return; gridKey = key;
   const flipNow = rev && flippedN !== v.n; if (rev) flippedN = v.n;
   const w = fitContestants(list.length);
@@ -736,7 +739,8 @@ function renderVote(force) {
     q.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => { const p = VOTE_PRESETS[+b.dataset.pre]; voteDraft = { q: p[0], opts: p[1].slice() }; renderVote(true); });
     $('vQ').oninput = e => voteDraft.q = e.target.value;
     q.querySelectorAll('[data-opt]').forEach(inp => inp.oninput = () => voteDraft.opts[+inp.dataset.opt] = inp.value);
-    bar.innerHTML = `<button class="big-btn" id="vStart">문제 내기 ▶</button><div style="flex:1"></div><button class="sbtn" id="vScore">${showScores ? '🏅 점수 숨기기' : '🏅 누적 점수 보기'}</button><button class="sbtn" id="vBack">← 대기 화면으로</button>`;
+    bar.innerHTML = `<button class="big-btn" id="vStart">문제 내기 ▶</button><div style="flex:1"></div><button class="sbtn" id="vScore">${showScores ? '🏅 점수 숨기기' : '🏅 누적 점수 보기'}</button><button class="sbtn" id="vFaces">🎲 얼굴 섞기</button><button class="sbtn" id="vBack">← 대기 화면으로</button>`;
+    $('vFaces').onclick = shuffleFaces;
     $('vScore').onclick = () => { showScores = !showScores; renderVote(true); };
     $('vStart').onclick = startVote;
     $('vBack').onclick = () => db.update(`${R}/state`, { phase: 'lobby' });
@@ -854,10 +858,10 @@ function renderCq(force) {
     status = `<div class="status wait">⚡ 정답을 알면 휴대폰의 <span style="color:#ffe27a">[정답]</span> 버튼!</div>`;
     bar = `<button class="sbtn" id="cSkip">정답 공개하고 넘어가기</button>`;
   } else if (c.stage === 'buzzed') {
-    status = `<div class="status"><div class="buzzer">🙋 ${esc(pname(c.buzz))}</div><div style="margin-top:18px">정답을 외쳐 주세요!</div></div>`;
+    status = `<div class="status"><div class="buzzer"><img class="cqav" src="${faceOf(c.buzz)}" alt="">🙋 ${esc(pname(c.buzz))}</div><div style="margin-top:18px">정답을 외쳐 주세요!</div></div>`;
     bar = `<button class="ox o" id="cO">⭕ 정답</button><button class="ox x" id="cX">❌ 오답</button>`;
   } else if (c.stage === 'solved') {
-    status = `<div class="ans">${esc(c.ans || '')}</div>${c.winner ? `<div class="win">🎉 ${esc(pname(c.winner))} 님 정답! +${pts}점</div>` : '<div class="status">이번 문제는 정답자가 없어요</div>'}`;
+    status = `<div class="ans">${esc(c.ans || '')}</div>${c.winner ? `<div class="win"><img class="cqav" src="${faceOf(c.winner)}" alt="">🎉 ${esc(pname(c.winner))} 님 정답! +${pts}점</div>` : '<div class="status">이번 문제는 정답자가 없어요</div>'}`;
     bar = `<button class="big-btn dark" id="cNext" style="font-size:20px">다음 문제 ▶</button><button class="big-btn" id="cToDraw" style="font-size:20px">다음 게임으로 ▶</button>`;
   }
   el.innerHTML = `<div class="stage"><span class="qn">Q${c.n}</span>${pts > CQ_PTS ? `<div class="spbadge">⭐ 스페셜 문제! 맞히면 +${pts}점</div>` : ''}<div class="cho">${choLines(c.q)}</div>${c.hint ? `<div class="hint">💡 ${esc(c.hint)}</div>` : ''}${status}
