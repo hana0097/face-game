@@ -7,7 +7,7 @@ window.PRES = new URLSearchParams(location.search).get('mode') === 'pres';
 if (window.PRES) document.documentElement.classList.add('pres');
 </script>
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '27';
+window.APP_V = '28';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -168,7 +168,7 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   .tparts span { background: rgba(255,255,255,.14); border-radius: 12px; padding: 7px 12px; font-size: 18px; font-weight: 800; }
   .tparts b { color: #ffe27a; }
   .ttable { width: 100%; margin-top: 18px; background: rgba(255,255,255,.08); border-radius: 18px; padding: 8px 14px; overflow: auto; }
-  .ttable .th, .ttable .tr { display: grid; grid-template-columns: 70px 1.4fr 1.2fr 1fr 110px; gap: 10px; align-items: center; padding: 7px 6px; font-size: 20px; font-weight: 800; }
+  .ttable .th, .ttable .tr { display: grid; grid-template-columns: 70px 1.2fr 1.7fr 1.1fr 110px; gap: 10px; align-items: center; padding: 7px 6px; font-size: 20px; font-weight: 800; }
   .ttable .th { font-size: 15px; color: #c8c6ff; border-bottom: 1px solid rgba(255,255,255,.15); }
   .ttable .tr + .tr { border-top: 1px solid rgba(255,255,255,.07); }
   .ttable .tr small { color: #b9b6e8; font-size: 14px; }
@@ -1264,7 +1264,7 @@ function grandTotal() {
   const rk = results?.ranking || [];
   const drawOf = Object.fromEntries(rk.map(r => [r.id, r.final || 0]));
   const ids = [...new Set([...Object.keys(players), ...rk.map(r => r.id)])];
-  const rows = ids.map(id => ({ id, name: players[id]?.name || rk.find(r => r.id === id)?.name || '?', raw12: (vscore[id] || 0) + (cscore[id] || 0), rawD: drawOf[id] || 0 }));
+  const rows = ids.map(id => ({ id, name: players[id]?.name || rk.find(r => r.id === id)?.name || '?', rawV: vscore[id] || 0, rawC: cscore[id] || 0, raw12: (vscore[id] || 0) + (cscore[id] || 0), rawD: drawOf[id] || 0 }));
   const max12 = Math.max(0, ...rows.map(r => r.raw12)), maxD = Math.max(0, ...rows.map(r => r.rawD));
   rows.forEach(r => { r.g12 = max12 ? r.raw12 / max12 * W12 : 0; r.gd = maxD ? r.rawD / maxD * WD : 0; r.total = Math.round((r.g12 + r.gd) * 10) / 10; });
   return rows.sort((a, b) => b.total - a.total || b.gd - a.gd || b.g12 - a.g12);
@@ -1273,7 +1273,7 @@ function grandTotal() {
 function publishGrand(g) {
   if (PRES || !results) return;
   const r1 = v => Math.round(v * 10) / 10;
-  const rows = g.map(r => ({ id: r.id, name: r.name, raw12: r.raw12, g12: r1(r.g12), gd: r1(r.gd), total: r.total }));
+  const rows = g.map(r => ({ id: r.id, name: r.name, rawV: r.rawV, rawC: r.rawC, rawD: r.rawD, raw12: r.raw12, g12: r1(r.g12), gd: r1(r.gd), total: r.total }));
   if (JSON.stringify(results.grand?.rows || null) === JSON.stringify(rows) && results.grand?.w12 === W12) return;
   db.update(`${R}/results`, { grand: { rows, w12: W12, wd: WD, at: db.now() } }).catch(() => {});
 }
@@ -1311,9 +1311,9 @@ function renderReveal() {
       <div class="tw">🏆 종합 1위</div>
       <div class="twin"><div class="pic"><div class="av">${avatarHTML({ name: w.name, img: imgOf(w.id), outfit: players[w.id]?.outfit })}</div></div>
         <div><div class="tnm">${esc(w.name)}</div><div class="tsc">${f1(w.total)}<small>점 / 100</small></div>
-          <div class="tparts"><span>🔔⚡ 1·2번 게임 <b>${f1(w.g12)}</b>/${W12}</span><span>🎨 얼굴 그리기 <b>${f1(w.gd)}</b>/${WD}</span></div></div></div>
-      <div class="ttable"><div class="th"><span>순위</span><span>이름</span><span>1·2번 게임 (${W12})</span><span>얼굴 그리기 (${WD})</span><span>종합</span></div>
-        ${g.slice(0, 10).map((r, i) => `<div class="tr ${i === 0 ? 'top' : ''}"><span>${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="n">${esc(r.name)}</span><span>${f1(r.g12)} <small>(${r.raw12}점)</small></span><span>${f1(r.gd)}</span><span class="t">${f1(r.total)}</span></div>`).join('')}</div>
+          <div class="tparts"><span>🔔⚡ 1·2번 게임 <b>${f1(w.g12)}</b>/${W12} <small style="opacity:.75">(🔔 ${w.rawV}점 · ⚡ ${w.rawC}점)</small></span><span>🎨 얼굴 그리기 <b>${f1(w.gd)}</b>/${WD} <small style="opacity:.75">(${w.rawD}점)</small></span></div></div></div>
+      <div class="ttable"><div class="th"><span>순위</span><span>이름</span><span>1·2번 게임 (${W12}) <small>🔔다수결 · ⚡초성</small></span><span>얼굴 그리기 (${WD})</span><span>종합</span></div>
+        ${g.slice(0, 10).map((r, i) => `<div class="tr ${i === 0 ? 'top' : ''}"><span>${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="n">${esc(r.name)}</span><span>${f1(r.g12)} <small>(🔔 ${r.rawV} · ⚡ ${r.rawC})</small></span><span>${f1(r.gd)} <small>(${r.rawD}점)</small></span><span class="t">${f1(r.total)}</span></div>`).join('')}</div>
       <div class="tnote">1·2번 게임 1등 = ${W12}점, 얼굴 그리기 1등 = ${WD}점으로 환산해서 더했어요 · 1·2번 게임 = 다수결 + 초성 퀴즈 점수 · 📱 각자 휴대폰에서 [내 종합순위 보기]</div></div>`;
     confetti(); publishGrand(g);
     return;
