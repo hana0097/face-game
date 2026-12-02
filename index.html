@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '28';
+window.APP_V = '29';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -302,8 +302,9 @@ function renderClosed() {
 
 /* ───────────── 게임 캐릭터 (1·2번 게임 큰 화면에 나오는 얼굴) ───────────── */
 const myFace = () => { const m = me() || {}; return charFaceURL(m.cface ?? seedOf(pid), m.gender); };
-function charHTML() { return `<div class="mychar"><img src="${myFace()}" alt=""><div class="mc"><b>내 게임 캐릭터</b><small>1·2번 게임 큰 화면에 나와요</small><button id="reroll">🎲 다른 얼굴로 바꾸기</button></div></div>`; }
-function bindChar() { const b = document.getElementById('reroll'); if (b) b.onclick = () => { b.disabled = true; db.update(`${R}/players/${pid}`, { cface: Math.floor(Math.random() * 4e9) }); }; }
+function charHTML() { return `<div class="mychar"><img src="${myFace()}" alt=""><div class="mc"><b>내 게임 캐릭터</b><small>1·2번 게임 큰 화면에 나와요 · 게임 시작 전까지만 바꿀 수 있어요</small><button id="reroll">🎲 다른 얼굴로 바꾸기</button></div></div>`; }
+// 얼굴 바꾸기는 게임 시작 전(입장 대기 화면)에만 제공해요
+function bindChar() { const b = document.getElementById('reroll'); if (b) b.onclick = () => { const s = Math.floor(Math.random() * 4e9); db.update(`${R}/players/${pid}`, { cface: s }); const img = b.closest('.mychar').querySelector('img'); img.src = charFaceURL(s, (me() || {}).gender); }; }
 /* ───────────── wait (lobby) ───────────── */
 function renderWait() {
   const m = me();
@@ -323,8 +324,8 @@ function renderCq() {
   const nm = id => (players[id] && players[id].name) || '누군가';
   if (c.stage === 'edit' || !c.n) {
     app.innerHTML = `${header()}<div class="gwait"><div class="ic">⚡</div><h1>${esc(m.name)}님, 초성 퀴즈!</h1>
-      <div class="gsteps"><div><b>1</b>초성이 나오면 [정답] 버튼을 가장 먼저 눌러요</div><div><b>2</b>내 차례가 되면 큰 소리로 정답을 외쳐요</div><div><b>3</b>맞히면 +10점, 틀리면 다른 2명이 더 틀릴 때까지 쉬어요</div></div>${charHTML()}${sc}</div>`;
-    bindChar(); return;
+      <div class="gsteps"><div><b>1</b>초성이 나오면 [정답] 버튼을 가장 먼저 눌러요</div><div><b>2</b>내 차례가 되면 큰 소리로 정답을 외쳐요</div><div><b>3</b>맞히면 +10점, 틀리면 다른 2명이 더 틀릴 때까지 쉬어요</div></div>${sc}</div>`;
+    return;
   }
   const key = c.n + c.stage + (c.buzz || '');
   if (key !== cqLast) { cqPressed = ''; cqLast = key; } // 단계가 바뀌면(오답 후 재오픈 포함) 버튼 다시
@@ -377,8 +378,7 @@ function renderVote() {
     return;
   }
   app.innerHTML = `${header()}<div class="gwait"><div class="ic">${mw.icon}</div><h1>${esc(m.name)}님, ${mw.name} 게임!</h1>
-    <div class="gsteps"><div><b>1</b>대형 화면에 질문이 나와요</div><div><b>2</b>${mw.most} 사람이 고를 것 같은 답을 골라요</div><div><b>3</b>${mw.grp}와 같으면 +10점 (동점이면 0점)</div></div>${charHTML()}${sc}</div>`;
-  bindChar();
+    <div class="gsteps"><div><b>1</b>대형 화면에 질문이 나와요</div><div><b>2</b>${mw.most} 사람이 고를 것 같은 답을 골라요</div><div><b>3</b>${mw.grp}와 같으면 +10점 (동점이면 0점)</div></div>${sc}</div>`;
 }
 
 /* ───────────── outfit picker ───────────── */
