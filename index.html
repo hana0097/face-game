@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '25';
+window.APP_V = '26';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -103,6 +103,20 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   .rank .medal { font-size: 28px; }
   .mine { background: linear-gradient(135deg, #6c5ce7, #a06cf0); color: #fff; border-radius: 20px; padding: 18px; width: 100%; margin-top: 10px; }
   .mine .big { font-size: 34px; font-weight: 900; }
+  .gtbtn { width: 100%; margin: 4px 0 6px; border: 0; border-radius: 18px; padding: 16px; font-size: 19px; font-weight: 900; color: #3b2a00; background: linear-gradient(135deg, #ffe27a, #ffb84d); box-shadow: 0 4px 0 #d08a1e; animation: gtpulse 1.6s ease-in-out infinite; }
+  .gtbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #d08a1e; }
+  .gtbtn.back { animation: none; background: #eceaf6; color: var(--ink); box-shadow: 0 3px 0 #cfcbe3; font-size: 16px; padding: 12px; }
+  @keyframes gtpulse { 50% { transform: scale(1.03); } }
+  .gt { background: radial-gradient(circle at 50% 0%, #5f5aa8, #2c2a55); color: #fff; border-radius: 24px; padding: 22px 18px; width: 100%; text-align: center; }
+  .gt .gl { letter-spacing: .2em; font-size: 12px; font-weight: 900; color: #c8c6ff; }
+  .gt .gr { font-size: 56px; font-weight: 900; color: #ffe27a; line-height: 1.1; margin-top: 6px; }
+  .gt .gr small { font-size: 18px; color: #fff; opacity: .8; }
+  .gt .gs { font-size: 26px; font-weight: 900; margin-top: 4px; }
+  .gt .gs small { font-size: 15px; opacity: .75; }
+  .gt .gp { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; text-align: left; }
+  .gt .gp div { background: rgba(255,255,255,.12); border-radius: 14px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 15px; }
+  .gt .gp b { color: #ffe27a; font-size: 18px; }
+  .gt .gn { font-size: 12px; opacity: .7; margin-top: 12px; }
   .ofit { border: 2px solid #e2dcf2; background: #fff; border-radius: 12px; padding: 4px 4px 2px; width: 62px; font-size: 11px; font-weight: 800; color: #4b4f9e; }
   .ofit.on { border-color: var(--purple); background: #f1edff; }
   .ofit-prev { width: 100%; height: 36px; position: relative; }
@@ -597,9 +611,28 @@ function renderJudging() {
   app.innerHTML = `${header()}<div class="center"><div class="spinner"></div><h1>AI 심사 중…</h1><p class="sub">AI 심사위원이 그림을 꼼꼼히 보고 있어요.<br>대형 화면을 봐주세요!</p></div>`;
 }
 const MEDAL = ['🥇', '🥈', '🥉'];
+let showGrand = false;
+function grandHTML() {
+  const G = results?.grand, rows = G?.rows || []; const r = rows.find(x => x.id === pid);
+  if (!r) return '';
+  if (!showGrand) return `<button class="gtbtn" id="gtOpen">🏆 내 종합순위 보기</button>`;
+  const rank = 1 + rows.filter(x => x.total > r.total).length;
+  const f1 = v => (+v || 0).toFixed(1);
+  return `<div class="gt"><div class="gl">GRAND TOTAL · 내 종합 순위</div>
+    <div class="gr">${rank <= 3 ? MEDAL[rank - 1] + ' ' : ''}${rank}위 <small>/ ${rows.length}명</small></div>
+    <div class="gs">${f1(r.total)}점 <small>/ 100</small></div>
+    <div class="gp"><div><span>🔔⚡ 1·2번 게임 <small style="opacity:.7">(${r.raw12 || 0}점)</small></span><b>${f1(r.g12)} / ${G.w12}</b></div><div><span>🎨 얼굴 그리기</span><b>${f1(r.gd)} / ${G.wd}</b></div></div>
+    <div class="gn">각 부문 1등을 ${G.w12}점 / ${G.wd}점으로 환산해서 더했어요</div></div>
+    <button class="gtbtn back" id="gtClose">← 얼굴 그리기 결과 보기</button>`;
+}
 function renderResults() {
+  if (results?.grand?.rows?.some(x => x.id === pid) && showGrand) {
+    app.innerHTML = `${header()}<div class="center" style="justify-content:flex-start"><h1>🏆 종합 순위</h1>${grandHTML()}</div>`;
+    document.getElementById('gtClose').onclick = () => { showGrand = false; renderResults(); };
+    return;
+  }
   const rk = results?.ranking || []; const rev = Math.max(results?.revealed || 0, results?.seen || 0); // host may step back; phones keep what was already revealed
-  let html = `${header()}<div class="center" style="justify-content:flex-start"><h1>🏆 결과 발표</h1>`;
+  let html = `${header()}<div class="center" style="justify-content:flex-start"><h1>🏆 결과 발표</h1>${grandHTML()}`;
   if (!rev) html += '<p class="sub">곧 3위부터 발표해요! 두근두근…</p>';
   const shown = [];
   for (let i = 0; i < Math.min(rev, 3); i++) { const idx = 2 - i; if (rk[idx]) shown.unshift(idx); }
@@ -615,6 +648,7 @@ function renderResults() {
   }
   html += '</div>';
   app.innerHTML = html;
+  const o = document.getElementById('gtOpen'); if (o) o.onclick = () => { showGrand = true; renderResults(); window.scrollTo(0, 0); };
 }
 </script>
 </body>
