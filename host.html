@@ -7,7 +7,7 @@ window.PRES = new URLSearchParams(location.search).get('mode') === 'pres';
 if (window.PRES) document.documentElement.classList.add('pres');
 </script>
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '30';
+window.APP_V = '31';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -99,6 +99,50 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   #gbq .vtop span { background: #f4f1fb; border-radius: 10px; padding: 5px 10px; font-weight: 700; }
   #gbq .vtop span b { color: var(--accent); margin-left: 4px; }
   #gbq label.vl { display: block; font-weight: 800; margin: 8px 0 4px; font-size: 14px; color: var(--muted); }
+  /* 🤝 팀게임 */
+  #team { position: fixed; top: 84px; left: 24px; right: 24px; bottom: 18px; z-index: 16; display: grid; grid-template-columns: 360px 1fr 330px; gap: 18px; color: #fff; }
+  html.pres #team { grid-template-columns: 1fr 360px; }
+  #team .tpanel { background: #fff; color: var(--ink); border-radius: 24px; padding: 16px 18px; box-shadow: 0 14px 40px rgba(0,0,0,.35); display: flex; flex-direction: column; gap: 7px; overflow: auto; }
+  #team .tpanel h2 { margin: 0 0 2px; font-size: 20px; color: var(--purple); }
+  #team label.vl { font-weight: 800; font-size: 14px; color: var(--muted); margin-top: 6px; }
+  #team label.vl small { font-weight: 700; }
+  #team .ttabs { display: flex; flex-direction: column; gap: 6px; }
+  #team .ttabs button { border: 2px solid #e6e2f3; background: #fff; border-radius: 14px; padding: 9px 12px; font: inherit; font-weight: 800; font-size: 15px; text-align: left; }
+  #team .ttabs button.on { border-color: var(--purple); background: #f6f3ff; color: var(--purple); }
+  #team .trow { display: flex; gap: 6px; flex-wrap: wrap; }
+  #team .tb { border: 0; border-radius: 12px; padding: 9px 12px; font: inherit; font-weight: 800; font-size: 15px; background: #eceaf6; color: var(--ink); }
+  #team .tb.go { background: var(--purple); color: #fff; } #team .tb.grow { flex: 1; }
+  #team .vin { flex: 1; min-width: 0; font: inherit; font-size: 15px; font-weight: 700; padding: 8px 10px; border: 2px solid #e6e2f3; border-radius: 12px; }
+  #team select { font: inherit; font-weight: 800; padding: 4px 6px; border-radius: 8px; border: 2px solid #e6e2f3; }
+  #team .tscores { display: flex; flex-direction: column; gap: 5px; }
+  #team .ts { display: grid; grid-template-columns: 1fr 40px 54px 40px; gap: 6px; align-items: center; background: #f7f6fb; border-radius: 12px; padding: 5px 8px; }
+  #team .ts b { font-size: 15px; } #team .ts b small { color: var(--muted); font-weight: 700; }
+  #team .ts span { text-align: center; font-size: 22px; font-weight: 900; color: var(--accent); }
+  #team .ts button { border: 0; border-radius: 10px; height: 36px; font-size: 22px; font-weight: 900; background: #fff; box-shadow: 0 2px 0 #dcd8ea; }
+  #team .tun { font-size: 13px; color: var(--muted); font-weight: 700; }
+  #team .tstage { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-width: 0; }
+  #team .tgnum { background: #f5b301; color: #3a2400; border-radius: 14px; padding: 4px 16px; font-size: 22px; font-weight: 900; }
+  #team .tgt { font-size: clamp(34px, 3.6vw, 62px); font-weight: 900; margin: 12px 0 18px; text-shadow: 0 6px 0 rgba(0,0,0,.25); line-height: 1.15; }
+  #team .tgrules { list-style: none; counter-reset: r; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; text-align: left; max-width: 900px; }
+  #team .tgrules li { counter-increment: r; background: rgba(255,255,255,.12); border-radius: 18px; padding: 12px 18px 12px 60px; position: relative; font-size: clamp(18px, 1.7vw, 27px); font-weight: 800; line-height: 1.4; }
+  #team .tgrules li::before { content: counter(r); position: absolute; left: 16px; top: 12px; width: 32px; height: 32px; border-radius: 50%; background: #ffe27a; color: #3a2400; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900; }
+  #team .tgrules b { color: #ffe27a; }
+  #team .tgscore { margin-top: 14px; font-size: 20px; font-weight: 800; color: #c8cff5; }
+  #team .tgprompt { background: #fff; color: var(--ink); border-radius: 28px; padding: 22px 46px; font-size: clamp(52px, 6.4vw, 108px); font-weight: 900; box-shadow: 0 0 0 8px #ffe27a, 0 0 60px rgba(255,214,77,.55); animation: pop .45s cubic-bezier(.3,1.6,.5,1); }
+  #team .tgsub { margin-top: 22px; font-size: 30px; font-weight: 900; color: #ffe27a; }
+  #team .tgtimer { display: none; margin-top: 22px; font-variant-numeric: tabular-nums; font-size: clamp(60px, 7vw, 120px); font-weight: 900; background: #2b2f3a; color: #ffe27a; border-radius: 26px; padding: 4px 36px; }
+  #team .tgtimer.on { display: block; } #team .tgtimer.hurry { background: var(--accent); color: #fff; animation: blink 1s steps(2) infinite; }
+  #team .tgtimer small { display: block; font-size: 20px; color: #c8cff5; margin-top: -6px; }
+  #team .tboard { background: rgba(255,255,255,.1); border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 8px; overflow: auto; }
+  #team .thd { font-size: 22px; font-weight: 900; color: #ffe27a; }
+  #team .tteam { background: #fff; color: var(--ink); border-radius: 16px; padding: 9px 14px; }
+  #team .tteam .tt { display: flex; align-items: center; gap: 8px; font-size: 19px; font-weight: 900; }
+  #team .tteam .tt em { margin-left: auto; font-style: normal; font-size: 28px; color: var(--accent); }
+  #team .tteam .tt em small { font-size: 14px; color: var(--muted); }
+  #team .tteam .tm { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  #team .tteam .tm span { background: #f1eefb; border-radius: 999px; padding: 2px 9px; font-size: 13px; font-weight: 800; }
+  #team .tteam .tm span[data-mv] { cursor: pointer; }
+  #team .tteam .tm span[data-mv]:hover { background: #ffe27a; }
   /* 🎁 럭키드로우 */
   #lucky { position: fixed; top: 84px; left: 24px; right: 24px; bottom: 18px; z-index: 16; display: grid; grid-template-columns: 330px 1fr 320px; gap: 18px; color: #fff; }
   html.pres #lucky { grid-template-columns: 1fr 340px; }
@@ -205,7 +249,7 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   .tparts span { background: rgba(255,255,255,.14); border-radius: 12px; padding: 7px 12px; font-size: 18px; font-weight: 800; }
   .tparts b { color: #ffe27a; }
   .ttable { width: 100%; margin-top: 18px; background: rgba(255,255,255,.08); border-radius: 18px; padding: 8px 14px; overflow: auto; }
-  .ttable .th, .ttable .tr { display: grid; grid-template-columns: 70px 1.2fr 1.7fr 1.1fr 110px; gap: 10px; align-items: center; padding: 7px 6px; font-size: 20px; font-weight: 800; }
+  .ttable .th, .ttable .tr { display: grid; grid-template-columns: 60px 1fr 1fr 1.5fr 1.1fr 96px; gap: 10px; align-items: center; padding: 7px 6px; font-size: 20px; font-weight: 800; }
   .ttable .th { font-size: 15px; color: #c8c6ff; border-bottom: 1px solid rgba(255,255,255,.15); }
   .ttable .tr + .tr { border-top: 1px solid rgba(255,255,255,.07); }
   .ttable .tr small { color: #b9b6e8; font-size: 14px; }
@@ -259,6 +303,11 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
     html:not(.pres) #cq .ans { font-size: 46px; }
     html:not(.pres) #cq .win { font-size: 20px; padding: 10px 16px; }
     html:not(.pres) #cq .ox { flex: 1 1 40%; font-size: 24px; padding: 14px; }
+    html:not(.pres) #team { position: relative; top: auto; left: auto; right: auto; bottom: auto; margin: 70px 10px 24px; grid-template-columns: 1fr; gap: 12px; }
+    html:not(.pres) #team .tstage { order: -1; padding: 10px 0; }
+    html:not(.pres) #team .tgt { font-size: 28px; margin: 8px 0 10px; } html:not(.pres) #team .tgrules li { font-size: 15px; padding: 9px 12px 9px 46px; } html:not(.pres) #team .tgrules li::before { left: 10px; top: 9px; width: 26px; height: 26px; font-size: 14px; }
+    html:not(.pres) #team .tgprompt { font-size: 36px; padding: 12px 20px; box-shadow: 0 0 0 5px #ffe27a; } html:not(.pres) #team .tgsub { font-size: 18px; }
+    html:not(.pres) #team .tgtimer { font-size: 48px; }
     html:not(.pres) #lucky { position: relative; top: auto; left: auto; right: auto; bottom: auto; margin: 70px 10px 24px; grid-template-columns: 1fr; gap: 12px; }
     html:not(.pres) #lucky .lmain { order: -1; }
     html:not(.pres) #lucky .ltitle { font-size: 30px; } html:not(.pres) #lucky .lsub { font-size: 15px; }
@@ -468,6 +517,7 @@ window.HOST_UNLOCK = new Promise(res => {
     <div class="steps">① 휴대폰 카메라로 QR 스캔<br>② 이름·성별 입력 → <b>몸통 이름표</b>로!<br>③ 입을 <b>옷</b> 고르고 잠깐 대기<br>④ 다 함께 <b>게임 시작!</b> 🎉</div>
     <div class="count">참가 <b id="lobbyCount">0</b>명</div>
     <div class="lobbtns" style="margin-top:18px;display:flex;gap:12px;align-items:center">
+      <button class="big-btn dark" id="teamBtn" style="font-size:18px;padding:14px 16px;white-space:nowrap">🤝 팀게임</button>
       <button class="big-btn dark" id="voteBtn" style="font-size:18px;padding:14px 16px;white-space:nowrap">① 🔔 다수결 게임</button>
       <button class="big-btn dark" id="cqBtn" style="font-size:18px;padding:14px 16px;white-space:nowrap">② ⚡ 초성 퀴즈</button>
       <button class="big-btn" id="startBtn" title="얼굴 그리기 시작" style="white-space:nowrap;font-size:20px;padding:14px 18px">③ 🎁 마지막 게임 ▶</button>
@@ -484,6 +534,7 @@ window.HOST_UNLOCK = new Promise(res => {
 <div id="cq" class="hidden"></div>
 <div id="vote" class="hidden"><div id="gbq"></div><div id="gbgrid"></div><div id="gbbar"></div></div>
 <div id="lucky" class="hidden"></div>
+<div id="team" class="hidden"></div>
 
 <div id="qrMini" class="card hidden"><div class="qrbox" id="qrSmall" style="padding:6px;border-width:2px"></div><div class="t">아직 안 들어왔다면<br>QR 찍고 참여! 📱</div></div>
 
@@ -530,7 +581,7 @@ window.HOST_UNLOCK = new Promise(res => {
 <canvas id="confetti"></canvas>
 
 <script type="module">
-import { initDB, DEMO, params, uid, esc, roomPath, avatarHTML, DEFAULT_THEME, botFace, BOT_NAMES, BOT_POINTS, randomOutfit, bodySVG, charFaceURL, seedOf } from './shared.js?v=5';
+import { initDB, DEMO, params, uid, esc, roomPath, avatarHTML, DEFAULT_THEME, botFace, BOT_NAMES, BOT_POINTS, randomOutfit, bodySVG, charFaceURL, seedOf, TEAM_GAMES, TG_PROMPTS, teamCount } from './shared.js?v=6';
 
 /* ───────────── room & settings ───────────── */
 const genCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
@@ -581,7 +632,8 @@ function paintQRs() {
   if (!s) await db.set(`${R}/state`, { phase: 'lobby', theme: DEFAULT_THEME, createdAt: db.now() });
   db.on(`${R}/state`, v => { const prevBg = state.bg; state = v || {}; onState(); if (PRES ? state.bg !== prevBg : !state.bg) applyBg(); });
   if (PRES) db.on(`${R}/bgimg`, v => { remoteBgImg = v; applyBg(); });
-  db.on(`${R}/players`, v => { players = v || {}; onPlayers(); if (state.phase === 'vote') renderVote(); });
+  db.on(`${R}/players`, v => { players = v || {}; onPlayers(); if (state.phase === 'vote') renderVote(); if (state.phase === 'team') renderTeam(); });
+  db.on(`${R}/tscore`, v => { tscore = v || {}; if (state.phase === 'team') renderTeam(); });
   db.on(`${R}/live`, v => { live = v || {}; onPlayers(); });
   db.on(`${R}/votes`, v => { votes = v || {}; if (state.phase === 'vote') renderVote(); });
   db.on(`${R}/vscore`, v => { vscore = v || {}; if (state.phase === 'vote') renderVote(); });
@@ -603,10 +655,10 @@ function onState() {
   if (ph !== lastPhase) onPlayers();
   $('themeChip').textContent = '주제 · ' + (state.theme || DEFAULT_THEME);
   $('lobby').classList.toggle('hidden', ph !== 'lobby');
-  const gb = ph === 'vote' || ph === 'chosung' || ph === 'lucky';
+  const gb = ph === 'vote' || ph === 'chosung' || ph === 'lucky' || ph === 'team';
   document.body.classList.toggle('gb', gb);
   const secret = ph === 'lobby' || gb; // ③ 시작 전까지는 얼굴 그리기를 숨겨요
-  document.querySelector('#top .title').textContent = ph === 'vote' ? `${MW(vmode()).icon} ${MW(vmode()).name} 게임` : ph === 'chosung' ? '⚡ 초성 퀴즈' : ph === 'lucky' ? '🎁 럭키드로우' : secret ? '🎉 워크샵' : '🎨 얼굴 그리기 대회';
+  document.querySelector('#top .title').textContent = ph === 'vote' ? `${MW(vmode()).icon} ${MW(vmode()).name} 게임` : ph === 'chosung' ? '⚡ 초성 퀴즈' : ph === 'lucky' ? '🎁 럭키드로우' : ph === 'team' ? '🤝 팀게임' : secret ? '🎉 워크샵' : '🎨 얼굴 그리기 대회';
   document.title = secret ? '워크샵 · 진행자 화면' : '얼굴 그리기 대회 · 진행자 화면';
   $('themeChip').style.display = secret ? 'none' : '';
   $('qrMini').classList.toggle('hidden', !(ph === 'drawing' || (ph === 'vote' && vs().stage === 'edit') || (ph === 'chosung' && cqs().stage === 'edit')));
@@ -615,6 +667,8 @@ function onState() {
   $('vote').classList.toggle('hidden', ph !== 'vote');
   $('lucky').classList.toggle('hidden', ph !== 'lucky');
   if (ph === 'lucky') renderLucky();
+  $('team').classList.toggle('hidden', ph !== 'team');
+  if (ph === 'team') renderTeam();
   if (ph === 'vote') renderVote();
   $('judging').classList.toggle('hidden', ph !== 'judging');
   $('reveal').classList.toggle('hidden', ph !== 'results');
@@ -671,6 +725,70 @@ const lSpinning = () => !!(lucky.spin && db.now() < lucky.spin.at + SPIN_MS);
 const josa = (w, a, b) => { const c = (w || '').charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c <= 11171 && c % 28 ? a : b; };
 function randInt(n) { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }
 function lPool(winners, out) { const w = new Set(winners.map(x => x.id)); return lEntries().filter(([id]) => !w.has(id) && !out[id]); }
+/* ───────────── 🤝 팀게임 (테이블 대항 · 사회자가 점수 입력) ───────────── */
+let tscore = {}, tKey = '';
+const tgs = () => state.tg || { g: 0 };
+const teamN = () => teamCount(state);
+const teamName = t => `${t}번 테이블`;
+const tsc = (g, t) => +(tscore['g' + g]?.['t' + t]) || 0;
+const teamTotal = t => TEAM_GAMES.reduce((s, _, g) => s + tsc(g, t), 0);
+const teamMembers = t => Object.entries(players).filter(([, p]) => +p.team === t);
+const tgPrompt = s => s.pt || (s.p != null ? TG_PROMPTS[s.p % TG_PROMPTS.length] : '');
+function autoTeams() {
+  const n = teamN(), cnt = [1e9, ...Array.from({ length: n }, (_, i) => teamMembers(i + 1).length)];
+  const un = Object.entries(players).filter(([, p]) => !(+p.team >= 1 && +p.team <= n)).map(([id]) => id).sort(() => Math.random() - 0.5);
+  return Promise.all(un.map(id => { let t = 1; for (let i = 2; i <= n; i++) if (cnt[i] < cnt[t]) t = i; cnt[t]++; return db.update(`${R}/players/${id}`, { team: t }); }));
+}
+function tgPaint() {
+  const el = $('tgTimer'); if (!el) return;
+  const s = tgs();
+  if (!s.endsAt) { el.className = 'tgtimer'; return; }
+  const r = Math.max(0, Math.ceil((s.endsAt - db.now()) / 1000));
+  el.innerHTML = (r ? `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}` : '⏰ 끝!') + (s.tl ? `<small>${esc(s.tl.replace(/^\S+\s/, ''))}</small>` : '');
+  el.className = 'tgtimer on' + (r <= 10 ? ' hurry' : '');
+}
+function renderTeam(force) {
+  const el = $('team'), s = tgs(), G = TEAM_GAMES[s.g] || TEAM_GAMES[0], n = teamN();
+  const key = JSON.stringify([s, n, tscore, Object.entries(players).map(([id, p]) => [id, p.name, p.team])]);
+  if (key === tKey && !force) return; tKey = key;
+  const teams = Array.from({ length: n }, (_, i) => i + 1);
+  const order = teams.slice().sort((a, b) => teamTotal(b) - teamTotal(a) || a - b);
+  const un = Object.entries(players).filter(([, p]) => !(+p.team >= 1 && +p.team <= n));
+  const prompt = s.g === 1 ? tgPrompt(s) : '';
+  const panel = PRES ? '' : `<div class="tpanel"><h2>🤝 팀게임 진행</h2>
+    <div class="ttabs">${TEAM_GAMES.map((g, i) => `<button data-tg="${i}" class="${i === s.g ? 'on' : ''}">${g.icon} ${i + 1}. ${g.name}</button>`).join('')}</div>
+    <label class="vl">⏱ 타이머</label><div class="trow">${G.timers.map(([l, sec]) => `<button class="tb go" data-tt="${sec}" data-tl="${esc(l)}">${l}</button>`).join('')}<button class="tb" data-tt="0">■ 정지</button></div>
+    ${s.g === 1 ? `<label class="vl">📣 제시어</label><div class="trow"><button class="tb" id="tpPrev">◀</button><button class="tb go grow" id="tpNext">${prompt ? '다음 제시어 ▶' : '첫 제시어 보여주기 ▶'}</button>${prompt ? '<button class="tb" id="tpHide">숨기기</button>' : ''}</div>
+      <div class="trow"><input class="vin" id="tpIn" maxlength="30" placeholder="직접 입력해서 보여주기"><button class="tb" id="tpGo">보여주기</button></div>` : ''}
+    <label class="vl">✏️ ${esc(G.name)} 점수 <small>· ${esc(G.score)}</small></label>
+    <div class="tscores">${teams.map(t => `<div class="ts"><b>${t}번 <small>· 합계 ${teamTotal(t)}</small></b><button data-ts="${t}" data-d="-1">−</button><span>${tsc(s.g, t)}</span><button data-ts="${t}" data-d="1">+</button></div>`).join('')}</div>
+    <label class="vl">👥 테이블 수 <select id="tN">${Array.from({ length: 11 }, (_, i) => i + 2).map(k => `<option ${k === n ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
+    <div class="tun">${un.length ? `테이블 미선택 ${un.length}명: ${un.map(([, p]) => esc(p.name)).join(', ')}` : '모두 테이블을 골랐어요 ✓'} · 오른쪽 이름을 누르면 다음 테이블로 옮겨요</div>
+    <div class="trow">${un.length ? '<button class="tb grow" id="tAuto">🎲 미선택 자동 배정</button>' : ''}<button class="tb grow" id="tBack">← 대기 화면으로</button></div></div>`;
+  const body = prompt
+    ? `<div class="tgprompt">${esc(prompt)}</div><div class="tgsub">하나, 둘, 셋! 동시에 외쳐요 📣</div>`
+    : `<ol class="tgrules">${G.rules.map(r => `<li>${r}</li>`).join('')}</ol><div class="tgscore">🏅 ${esc(G.score)}</div>`;
+  const stage = `<div class="tstage"><span class="tgnum">🤝 팀게임 ${s.g + 1} / ${TEAM_GAMES.length}</span><div class="tgt">${G.icon} ${esc(G.name)}</div>${body}<div class="tgtimer" id="tgTimer"></div></div>`;
+  const board = `<div class="tboard"><div class="thd">🏅 테이블 점수</div>${order.map((t, i) => { const mem = teamMembers(t), tot = teamTotal(t);
+    return `<div class="tteam"><div class="tt">${tot > 0 && i < 3 ? ['🥇', '🥈', '🥉'][i] : '🪑'} ${teamName(t)}<em>${tot}<small>점</small></em></div><div class="tm">${mem.map(([id, p]) => `<span ${PRES ? '' : `data-mv="${id}" title="다음 테이블로 옮기기"`}>${esc(p.name)}</span>`).join('') || '<span style="opacity:.5">아직 없어요</span>'}</div></div>`; }).join('')}</div>`;
+  el.innerHTML = panel + stage + board;
+  tgPaint();
+  if (PRES) return;
+  el.querySelectorAll('[data-tg]').forEach(b => b.onclick = () => db.update(`${R}/state`, { tg: { g: +b.dataset.tg } }));
+  el.querySelectorAll('[data-tt]').forEach(b => b.onclick = () => { const sec = +b.dataset.tt; db.update(`${R}/state`, { tg: { ...tgs(), endsAt: sec ? db.now() + sec * 1000 : null, tl: sec ? b.dataset.tl : null } }); });
+  el.querySelectorAll('[data-ts]').forEach(b => b.onclick = () => { const t = +b.dataset.ts; db.set(`${R}/tscore/g${s.g}/t${t}`, Math.max(0, tsc(s.g, t) + +b.dataset.d)); });
+  el.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const p = players[b.dataset.mv]; db.update(`${R}/players/${b.dataset.mv}`, { team: (+p.team % n) + 1 }); });
+  const setP = o => db.update(`${R}/state`, { tg: { g: s.g, endsAt: null, ...o } });
+  if ($('tpNext')) $('tpNext').onclick = () => setP({ p: s.p == null ? 0 : s.p + (s.pt ? 0 : 1), pt: null });
+  if ($('tpPrev')) $('tpPrev').onclick = () => setP({ p: Math.max(0, (s.p || 0) - 1), pt: null });
+  if ($('tpHide')) $('tpHide').onclick = () => setP({ p: null, pt: null });
+  if ($('tpGo')) $('tpGo').onclick = () => { const v = $('tpIn').value.trim(); if (v) setP({ p: s.p ?? null, pt: v }); };
+  $('tN').onchange = e => db.update(`${R}/state`, { teamN: +e.target.value });
+  if ($('tAuto')) $('tAuto').onclick = autoTeams;
+  $('tBack').onclick = () => db.update(`${R}/state`, { phase: 'lobby' });
+}
+$('teamBtn').onclick = () => db.update(`${R}/state`, { phase: 'team', tg: state.tg || { g: 0 } });
+setInterval(() => { if (state.phase === 'team') tgPaint(); }, 250);
 async function startLucky() {
   if (lucky.giver === undefined) await db.update(`${R}/lucky`, { giver: GIVER0 });
   await db.update(`${R}/state`, { phase: 'lucky' });
@@ -1052,7 +1170,7 @@ function renderMDraw() {
 function onPlayers() {
   renderMDraw();
   const all = list(); const sub = all.filter(p => p.status === 'submitted').length;
-  $('countChip').textContent = ['lobby', 'vote', 'chosung', 'lucky'].includes(state.phase || 'lobby') ? `참가 ${all.length}명` : `참가 ${all.length} · 제출 ${sub}`;
+  $('countChip').textContent = ['lobby', 'vote', 'chosung', 'lucky', 'team'].includes(state.phase || 'lobby') ? `참가 ${all.length}명` : `참가 ${all.length} · 제출 ${sub}`;
   $('lobbyCount').textContent = all.length;
   // size by crowd
   const W = innerWidth, H = innerHeight - 80; const n = Math.max(all.length, 4);
@@ -1394,24 +1512,24 @@ function autoScroll(box) {
 const drawMax = () => ((results?.ranking?.length || 0) > 3 ? 5 : 4); // 얼굴 그리기 발표 마지막 단계
 const maxReveal = () => drawMax() + 1; // + 🏆 종합 순위
 const revealLabel = rev => rev === drawMax() ? '🏆 종합 1위 발표!' : ['3위 발표', '2위 발표', '1위 발표!', '그리기 전체 순위', '나머지 심사평 📝'][rev];
-// 종합 점수: 1·2번 게임(다수결+초성) 65% + 얼굴 그리기 35%. 각 부문 1등을 65점 / 35점으로 환산해서 더해요.
-const W12 = 65, WD = 35;
+// 종합 점수: 팀게임 20% + 개인전(1·2번 다수결+초성) 50% + AI 그림심사 30%. 각 부문 1등을 20 / 50 / 30점으로 환산해서 더해요.
+const WT = 20, W12 = 50, WD = 30;
 function grandTotal() {
   const rk = results?.ranking || [];
   const drawOf = Object.fromEntries(rk.map(r => [r.id, r.final || 0]));
   const ids = [...new Set([...Object.keys(players), ...rk.map(r => r.id)])];
-  const rows = ids.map(id => ({ id, name: players[id]?.name || rk.find(r => r.id === id)?.name || '?', rawV: vscore[id] || 0, rawC: cscore[id] || 0, raw12: (vscore[id] || 0) + (cscore[id] || 0), rawD: drawOf[id] || 0 }));
-  const max12 = Math.max(0, ...rows.map(r => r.raw12)), maxD = Math.max(0, ...rows.map(r => r.rawD));
-  rows.forEach(r => { r.g12 = max12 ? r.raw12 / max12 * W12 : 0; r.gd = maxD ? r.rawD / maxD * WD : 0; r.total = Math.round((r.g12 + r.gd) * 10) / 10; });
+  const rows = ids.map(id => ({ id, name: players[id]?.name || rk.find(r => r.id === id)?.name || '?', team: +players[id]?.team || 0, rawT: +players[id]?.team ? teamTotal(+players[id].team) : 0, rawV: vscore[id] || 0, rawC: cscore[id] || 0, raw12: (vscore[id] || 0) + (cscore[id] || 0), rawD: drawOf[id] || 0 }));
+  const maxT = Math.max(0, ...rows.map(r => r.rawT)), max12 = Math.max(0, ...rows.map(r => r.raw12)), maxD = Math.max(0, ...rows.map(r => r.rawD));
+  rows.forEach(r => { r.gt = maxT ? r.rawT / maxT * WT : 0; r.g12 = max12 ? r.raw12 / max12 * W12 : 0; r.gd = maxD ? r.rawD / maxD * WD : 0; r.total = Math.round((r.gt + r.g12 + r.gd) * 10) / 10; });
   return rows.sort((a, b) => b.total - a.total || b.gd - a.gd || b.g12 - a.g12);
 }
 // 휴대폰에서 [내 종합순위 보기]로 볼 수 있게 종합 점수를 DB에 올려요 (큰 화면 보기 전용 모드는 쓰지 않음)
 function publishGrand(g) {
   if (PRES || !results) return;
   const r1 = v => Math.round(v * 10) / 10;
-  const rows = g.map(r => ({ id: r.id, name: r.name, rawV: r.rawV, rawC: r.rawC, rawD: r.rawD, raw12: r.raw12, g12: r1(r.g12), gd: r1(r.gd), total: r.total }));
-  if (JSON.stringify(results.grand?.rows || null) === JSON.stringify(rows) && results.grand?.w12 === W12) return;
-  db.update(`${R}/results`, { grand: { rows, w12: W12, wd: WD, at: db.now() } }).catch(() => {});
+  const rows = g.map(r => ({ id: r.id, name: r.name, team: r.team, rawT: r.rawT, gt: r1(r.gt), rawV: r.rawV, rawC: r.rawC, rawD: r.rawD, raw12: r.raw12, g12: r1(r.g12), gd: r1(r.gd), total: r.total }));
+  if (JSON.stringify(results.grand?.rows || null) === JSON.stringify(rows) && results.grand?.w12 === W12 && results.grand?.wt === WT) return;
+  db.update(`${R}/results`, { grand: { rows, wt: WT, w12: W12, wd: WD, at: db.now() } }).catch(() => {});
 }
 function renderReveal() {
   const el = $('reveal'); renderControls();
@@ -1447,10 +1565,10 @@ function renderReveal() {
       <div class="tw">🏆 종합 1위</div>
       <div class="twin"><div class="pic"><div class="av">${avatarHTML({ name: w.name, img: imgOf(w.id), outfit: players[w.id]?.outfit })}</div></div>
         <div><div class="tnm">${esc(w.name)}</div><div class="tsc">${f1(w.total)}<small>점 / 100</small></div>
-          <div class="tparts"><span>🔔⚡ 1·2번 게임 <b>${f1(w.g12)}</b>/${W12} <small style="opacity:.75">(🔔 ${w.rawV}점 · ⚡ ${w.rawC}점)</small></span><span>🎨 얼굴 그리기 <b>${f1(w.gd)}</b>/${WD} <small style="opacity:.75">(${w.rawD}점)</small></span></div></div></div>
-      <div class="ttable"><div class="th"><span>순위</span><span>이름</span><span>1·2번 게임 (${W12}) <small>🔔다수결 · ⚡초성</small></span><span>얼굴 그리기 (${WD})</span><span>종합</span></div>
-        ${g.slice(0, 10).map((r, i) => `<div class="tr ${i === 0 ? 'top' : ''}"><span>${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="n">${esc(r.name)}</span><span>${f1(r.g12)} <small>(🔔 ${r.rawV} · ⚡ ${r.rawC})</small></span><span>${f1(r.gd)} <small>(${r.rawD}점)</small></span><span class="t">${f1(r.total)}</span></div>`).join('')}</div>
-      <div class="tnote">1·2번 게임 1등 = ${W12}점, 얼굴 그리기 1등 = ${WD}점으로 환산해서 더했어요 · 1·2번 게임 = 다수결 + 초성 퀴즈 점수 · 📱 각자 휴대폰에서 [내 종합순위 보기]</div></div>`;
+          <div class="tparts"><span>🤝 팀게임 <b>${f1(w.gt)}</b>/${WT} <small style="opacity:.75">(${w.team ? w.team + '번 테이블 · ' : ''}${w.rawT}점)</small></span><span>🔔⚡ 개인전 <b>${f1(w.g12)}</b>/${W12} <small style="opacity:.75">(🔔 ${w.rawV}점 · ⚡ ${w.rawC}점)</small></span><span>🎨 AI 그림심사 <b>${f1(w.gd)}</b>/${WD} <small style="opacity:.75">(${w.rawD}점)</small></span></div></div></div>
+      <div class="ttable"><div class="th"><span>순위</span><span>이름</span><span>팀게임 (${WT})</span><span>개인전 (${W12}) <small>🔔다수결 · ⚡초성</small></span><span>AI 그림심사 (${WD})</span><span>종합</span></div>
+        ${g.slice(0, 10).map((r, i) => `<div class="tr ${i === 0 ? 'top' : ''}"><span>${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="n">${esc(r.name)}</span><span>${f1(r.gt)} <small>(${r.team ? r.team + '번 · ' : ''}${r.rawT})</small></span><span>${f1(r.g12)} <small>(🔔 ${r.rawV} · ⚡ ${r.rawC})</small></span><span>${f1(r.gd)} <small>(${r.rawD}점)</small></span><span class="t">${f1(r.total)}</span></div>`).join('')}</div>
+      <div class="tnote">팀게임 1등 = ${WT}점, 개인전 1등 = ${W12}점, AI 그림심사 1등 = ${WD}점으로 환산해서 더했어요 · 개인전 = 다수결 + 초성 퀴즈 · 📱 각자 휴대폰에서 [내 종합순위 보기]</div></div>`;
     confetti(); publishGrand(g);
     return;
   }
@@ -1638,7 +1756,7 @@ $('sBots').onclick = async () => {
 };
 async function resetGame() {
   if (!confirm('참가자와 결과를 모두 지우고 처음부터 시작할까요?\n(그림을 남기려면 먼저 📦 그림 저장을 눌러주세요)')) return;
-  await db.remove(`${R}/players`); await db.remove(`${R}/results`); await db.remove(`${R}/live`); await db.remove(`${R}/votes`); await db.remove(`${R}/vscore`); await db.remove(`${R}/rvq`); await db.remove(`${R}/buzz`); await db.remove(`${R}/cscore`); await db.remove(`${R}/lucky`);
+  await db.remove(`${R}/players`); await db.remove(`${R}/results`); await db.remove(`${R}/live`); await db.remove(`${R}/votes`); await db.remove(`${R}/vscore`); await db.remove(`${R}/rvq`); await db.remove(`${R}/buzz`); await db.remove(`${R}/cscore`); await db.remove(`${R}/lucky`); await db.remove(`${R}/tscore`);
   await db.set(`${R}/state`, { phase: 'lobby', theme: state.theme || DEFAULT_THEME, createdAt: db.now() });
   lastRevealKey = ''; $('settings').classList.add('hidden');
 }
