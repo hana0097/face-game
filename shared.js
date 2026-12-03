@@ -262,5 +262,16 @@ export function charFace(seed, gender) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${back}${face}${blush}${eyes}${brows}${nose}${mouth}${extra}${front}${acc}</svg>`;
 }
 export function charFaceURL(seed, gender) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(charFace(seed, gender)); }
+/* 팀게임 (테이블 대항) — 진행자 화면과 휴대폰이 같이 써요 */
+export const TEAM_GAMES = [
+  { icon: '🔍', name: '우리 테이블 공통점 찾기', score: '찾은 공통점 1개 = 1점', timers: [['⏱ 3분', 180]],
+    rules: ['테이블 4명 <b>모두</b>에게 해당하는 공통점을 최대한 많이 찾아 적어요', '예) "MBTI 앞자리가 E", "아침을 안 먹는다"', '"다 사람이다" 같은 뻔한 건 빼요', '3분 뒤 <b>제일 많이 찾은 테이블</b>이 이겨요'] },
+  { icon: '📡', name: '텔레파시 게임', score: '4명 모두 같은 답 = 1점', timers: [['⏱ 5초', 5]],
+    rules: ['MC가 제시어를 말해요 (예: "치킨 하면?")', '"하나, 둘, 셋!"에 테이블 4명이 <b>동시에</b> 답을 외쳐요', '4명의 답이 <b>모두 같으면</b> 점수!'] },
+  { icon: '👀', name: '바뀐 모습 찾기', score: '찾아낸 변화 1개 = 1점', timers: [['👀 관찰 30초', 30], ['🔄 변신 45초', 45], ['🔍 찾기 3분', 180]],
+    rules: ['테이블을 <b>A·B 두 그룹</b>으로 나눠 마주 보고 서요', 'A 그룹은 <b>30초</b> 동안 B 그룹의 모습을 꼼꼼히 관찰해요', 'A 그룹이 뒤돌면 B 그룹은 <b>45초</b> 안에 겉모습을 최대한 바꿔요<br>(자리 바꾸기, 신발 바꿔 신기, 머리 모양 바꾸기…)', 'A 그룹이 돌아서서 바뀐 것을 찾아요 · 역할 바꿔 한 번 더!'] },
+];
+export const TG_PROMPTS = ['치킨 하면?', '회사 근처 점심 메뉴?', '여름 하면 떠오르는 것?', '야근 끝나고 먹고 싶은 것?', '라면에 꼭 넣는 것?', '휴가 가고 싶은 곳?', '겨울 간식 하면?', '회식 2차 장소?', '월요일 아침 하면?', '노래방 첫 곡 장르?', '편의점에서 꼭 사는 것?', '비 오는 날 생각나는 음식?'];
+export const teamCount = st => Math.max(2, Math.min(12, +(st && st.teamN) || 5));
 export const BOT_NAMES = ['김병철', '이화경', '박은경', '최민규', '정하늘', '김다윤', '오세훈', '한지민', '윤도현', '서지수', '장영호', '배수아'];
 export const BOT_POINTS = ['후드티 쓴 훈남', '안경이 포인트', '월요일 아침 표정', '웃는 눈이 매력', '머리 자르기 전날', '회의 중 집중모드', '커피 수혈 직후', '야근 3일차', '퇴근 5분 전', '점심 메뉴 고민 중'];
