@@ -7,7 +7,7 @@ window.PRES = new URLSearchParams(location.search).get('mode') === 'pres';
 if (window.PRES) document.documentElement.classList.add('pres');
 </script>
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '31';
+window.APP_V = '32';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -581,7 +581,7 @@ window.HOST_UNLOCK = new Promise(res => {
 <canvas id="confetti"></canvas>
 
 <script type="module">
-import { initDB, DEMO, params, uid, esc, roomPath, avatarHTML, DEFAULT_THEME, botFace, BOT_NAMES, BOT_POINTS, randomOutfit, bodySVG, charFaceURL, seedOf, TEAM_GAMES, TG_PROMPTS, teamCount } from './shared.js?v=6';
+import { initDB, DEMO, params, uid, esc, roomPath, avatarHTML, DEFAULT_THEME, botFace, BOT_NAMES, BOT_POINTS, randomOutfit, bodySVG, charFaceURL, seedOf, TEAM_GAMES, TG_PROMPTS, teamCount } from './shared.js?v=7';
 
 /* ───────────── room & settings ───────────── */
 const genCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
