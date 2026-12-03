@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-update: if a newer version is deployed, reload past the browser cache */
-window.APP_V = '31';
+window.APP_V = '32';
 fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
   const m = t.match(/APP_V = '(\d+)'/);
   if (m && m[1] !== window.APP_V && new URL(location.href).searchParams.get('v') !== m[1]) { const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u); }
@@ -165,6 +165,16 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
   .mychar small { color: var(--muted); font-size: 12px; font-weight: 600; }
   .mychar button { margin-top: 4px; border: 0; border-radius: 12px; padding: 8px 12px; font: inherit; font-weight: 800; font-size: 14px; background: #f6f3ff; color: var(--purple); }
   .mychar button:disabled { opacity: .5; }
+  .tpick { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 4px; }
+  .tpick button { width: 52px; height: 52px; border-radius: 14px; border: 2px solid #e7e2f5; background: #fff; font: inherit; font-weight: 900; font-size: 20px; color: var(--ink); }
+  .tpick button.on { border-color: var(--purple); background: var(--purple); color: #fff; }
+  .tmchip { background: #efeafe; color: var(--purple); border-radius: 999px; padding: 6px 14px; font-weight: 800; font-size: 14px; margin-top: 14px; }
+  .tmchip b { color: var(--accent); }
+  .tprompt { font-size: 32px; font-weight: 900; background: #fff; border: 3px solid #ffd34d; border-radius: 20px; padding: 14px 20px; margin-bottom: 6px; }
+  .pttimer { font-size: 34px; font-weight: 900; color: var(--accent); margin-top: 14px; font-variant-numeric: tabular-nums; }
+  .pttimer:empty { display: none; }
+  .tmates { margin-top: 14px; color: var(--muted); font-weight: 700; font-size: 14px; }
+  .gsteps span b { all: unset; color: var(--purple); font-weight: 900; }
   .lk { text-align: center; padding: 18px 0 6px; display: flex; flex-direction: column; align-items: center; }
   .lk .lkic { font-size: 64px; line-height: 1.1; }
   .lk.spin .lkic { animation: gtpulse .5s ease-in-out infinite; }
@@ -208,7 +218,7 @@ fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r 
 </div>
 
 <script type="module">
-import { initDB, DEMO, params, uid, esc, roomPath, avatarHTML, DEFAULT_THEME, OUTFITS, OUTFIT_COLORS, DEFAULT_OUTFIT, bodySVG, charFaceURL, seedOf } from './shared.js?v=5';
+import { initDB, DEMO, params, uid, esc, roomPath, avatarHTML, DEFAULT_THEME, OUTFITS, OUTFIT_COLORS, DEFAULT_OUTFIT, bodySVG, charFaceURL, seedOf, TEAM_GAMES, TG_PROMPTS, teamCount } from './shared.js?v=6';
 
 const room = (params.get('room') || 'MAIN').toUpperCase();
 const R = roomPath(room);
@@ -218,7 +228,7 @@ const STROKE_KEY = `facegame-strokes-${room}`;
 // demo mode: each tab is a separate participant
 const store = DEMO ? sessionStorage : localStorage;
 let pid = store.getItem(PID_KEY);
-let db, state = {}, players = {}, results = null, view = '', vscore = {}, myVotes = {}, rvq = {}, cscore = {}, cqPressed = '', cqLast = '', lucky = {};
+let db, state = {}, players = {}, results = null, view = '', vscore = {}, myVotes = {}, rvq = {}, cscore = {}, cqPressed = '', cqLast = '', lucky = {}, tscore = {};
 try { myVotes = JSON.parse(store.getItem(`facegame-votes-${room}`)) || {}; } catch {}
 
 const S = 600; // internal canvas size
@@ -233,10 +243,10 @@ const me = () => players?.[pid];
 const banner = () => (DEMO ? '<div class="demo">데모 모드: 같은 브라우저의 탭끼리만 연결돼요</div>' : '');
 const vmode = () => ((state.vote && state.vote.stage !== 'edit' && state.vote.mode) || state.voteMode || 'major');
 const MW = m => m === 'minor' ? { name: '소수결', icon: '🔕', most: '가장 적은', grp: '소수' } : { name: '다수결', icon: '🔔', most: '가장 많은', grp: '다수' };
-const SECRET = ['lobby', 'vote', 'chosung']; // 얼굴 그리기 시작 전에는 '워크샵'으로만 보여요
+const SECRET = ['lobby', 'vote', 'chosung', 'team']; // 얼굴 그리기 시작 전에는 '워크샵'으로만 보여요
 const isSecret = () => SECRET.includes(state.phase || 'lobby');
 const header = () => (isSecret() || state.phase === 'lucky')
-  ? `${banner()}<div class="gbar"><span class="gchip">${state.phase === 'vote' ? `${MW(vmode()).icon} ${MW(vmode()).name} 게임` : state.phase === 'chosung' ? '⚡ 초성 퀴즈' : state.phase === 'lucky' ? '🎁 럭키드로우' : '🎉 워크샵'}</span><span class="groom">방 ${esc(room)}</span></div>`
+  ? `${banner()}<div class="gbar"><span class="gchip">${state.phase === 'vote' ? `${MW(vmode()).icon} ${MW(vmode()).name} 게임` : state.phase === 'chosung' ? '⚡ 초성 퀴즈' : state.phase === 'lucky' ? '🎁 럭키드로우' : state.phase === 'team' ? '🤝 팀게임' : '🎉 워크샵'}</span><span class="groom">방 ${esc(room)}</span></div>`
   : `${banner()}<div class="brand">🎨 얼굴 그리기 대회 <small>방 ${esc(room)}</small></div><div class="theme">주제: <b>${esc(state.theme || DEFAULT_THEME)}</b></div>`;
 
 (async () => {
@@ -248,6 +258,7 @@ const header = () => (isSecret() || state.phase === 'lucky')
   db.on(`${R}/rvq`, v => { rvq = v || {}; if (view === 'vote') renderVote(); });
   db.on(`${R}/cscore`, v => { cscore = v || {}; if (view === 'cq') renderCq(); });
   db.on(`${R}/lucky`, v => { lucky = v || {}; if (view === 'lucky') renderLucky(); });
+  db.on(`${R}/tscore`, v => { tscore = v || {}; if (view === 'team') renderTeamP(); });
 })().catch(e => { app.innerHTML = `<div class="center">연결에 실패했어요 😢<br><small>${esc(e.message)}</small></div>`; });
 
 /* ───────────── router ───────────── */
@@ -263,8 +274,9 @@ function render(fromPlayers) {
     db.update(`${R}/players/${pid}`, { drawing: exportPNG(400), status: 'submitted', partial: true, submittedAt: db.now() });
   }
   let next;
-  if (!m) next = (phase === 'lobby' || phase === 'drawing' || phase === 'vote' || phase === 'chosung' || phase === 'lucky') ? 'join' : 'closed';
+  if (!m) next = (phase === 'lobby' || phase === 'drawing' || phase === 'vote' || phase === 'chosung' || phase === 'lucky' || phase === 'team') ? 'join' : 'closed';
   else if (phase === 'lucky') next = 'lucky';
+  else if (phase === 'team') next = 'team';
   else if (phase === 'vote') next = 'vote';
   else if (phase === 'chosung') next = 'cq';
   else if (phase === 'lobby') next = 'wait';
@@ -280,13 +292,34 @@ function render(fromPlayers) {
     if (view === 'vote' && !fromPlayers) renderVote();
     if (view === 'cq') renderCq();
     if (view === 'lucky') renderLucky();
+    if (view === 'team') renderTeamP();
     if (view === 'draw') { const t = document.getElementById('themeTxt'); if (t) t.textContent = state.theme || DEFAULT_THEME; }
     return;
   }
   view = next;
-  ({ join: renderJoin, closed: renderClosed, wait: renderWait, draw: renderDraw, done: renderDone, judging: renderJudging, results: renderResults, vote: renderVote, cq: renderCq, lucky: renderLucky })[view]();
+  ({ join: renderJoin, closed: renderClosed, wait: renderWait, draw: renderDraw, done: renderDone, judging: renderJudging, results: renderResults, vote: renderVote, cq: renderCq, lucky: renderLucky, team: renderTeamP })[view]();
 }
 
+/* ───────────── 🤝 팀게임 (테이블 대항) ───────────── */
+function teamPickHTML() { const n = teamCount(state), t = +(me() || {}).team; return `<div class="glabel" style="text-align:center">🪑 우리 테이블 번호</div><div class="tpick">${Array.from({ length: n }, (_, i) => `<button data-tm="${i + 1}" class="${t === i + 1 ? 'on' : ''}">${i + 1}</button>`).join('')}</div>`; }
+function bindTeamPick(after) { app.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { db.update(`${R}/players/${pid}`, { team: +b.dataset.tm }); app.querySelectorAll('[data-tm]').forEach(x => x.classList.toggle('on', x === b)); if (after) after(); }); }
+let ptTick = null;
+function renderTeamP() {
+  const m = me() || {}, s = state.tg || { g: 0 }, G = TEAM_GAMES[s.g] || TEAM_GAMES[0], n = teamCount(state), t = +m.team;
+  clearInterval(ptTick);
+  if (!(t >= 1 && t <= n)) {
+    app.innerHTML = `${header()}<div class="gwait"><div class="ic">🪑</div><h1>우리 테이블을 골라요</h1><p class="sub">앉아 있는 테이블 번호를 눌러요</p>${teamPickHTML()}</div>`;
+    bindTeamPick(() => setTimeout(renderTeamP, 300)); return;
+  }
+  const tot = TEAM_GAMES.reduce((a, _, g) => a + (+(tscore['g' + g]?.['t' + t]) || 0), 0);
+  const mates = Object.values(players).filter(p => +p.team === t).map(p => esc(p.name)).join(' · ');
+  const prompt = s.g === 1 ? (s.pt || (s.p != null ? TG_PROMPTS[s.p % TG_PROMPTS.length] : '')) : '';
+  app.innerHTML = `${header()}<div class="gwait"><div class="ic">${G.icon}</div><div class="tmchip">🪑 ${t}번 테이블 · 팀 점수 <b>${tot}점</b></div><h1>${esc(G.name)}</h1>
+    ${prompt ? `<div class="tprompt">「${esc(prompt)}」</div><p class="sub">하나, 둘, 셋! 동시에 외쳐요 📣</p>` : `<div class="gsteps">${G.rules.map((r, i) => `<div><b>${i + 1}</b><span>${r}</span></div>`).join('')}</div>`}
+    <div class="pttimer" id="ptTimer"></div><div class="tmates">👥 ${mates}</div></div>`;
+  const paint = () => { const el = document.getElementById('ptTimer'); if (!el) return clearInterval(ptTick); if (!s.endsAt) { el.textContent = ''; return; } const r = Math.max(0, Math.ceil((s.endsAt - db.now()) / 1000)); el.textContent = r ? `⏱ ${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}` : '⏰ 시간 끝!'; };
+  paint(); if (s.endsAt) ptTick = setInterval(paint, 250);
+}
 /* ───────────── 🎁 럭키드로우 ───────────── */
 let lkTimer = null;
 const josa = (w, a, b) => { const c = (w || '').charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c <= 11171 && c % 28 ? a : b; };
@@ -349,8 +382,8 @@ function renderWait() {
     <div class="mini bounce" id="waitAv"><div class="av">${avatarHTML({ name: m.name, outfit: tool.outfit })}</div></div>
     <h1>${esc(m.name)}님 입장 완료!</h1>
     <p class="sub">곧 게임이 시작돼요! 🎉<br>그동안 입을 옷을 골라보세요 👕</p>
-    ${charHTML()}${pickerHTML()}</div>`;
-  bindChar(); bindPicker(() => { const w = document.getElementById('waitAv'); if (w) w.innerHTML = `<div class="av">${avatarHTML({ name: me().name, outfit: tool.outfit })}</div>`; });
+    ${teamPickHTML()}${charHTML()}${pickerHTML()}</div>`;
+  bindTeamPick(); bindChar(); bindPicker(() => { const w = document.getElementById('waitAv'); if (w) w.innerHTML = `<div class="av">${avatarHTML({ name: me().name, outfit: tool.outfit })}</div>`; });
   syncOutfit();
 }
 
@@ -671,8 +704,8 @@ function grandHTML() {
   return `<div class="gt"><div class="gl">GRAND TOTAL · 내 종합 순위</div>
     <div class="gr">${rank <= 3 ? MEDAL[rank - 1] + ' ' : ''}${rank}위 <small>/ ${rows.length}명</small></div>
     <div class="gs">${f1(r.total)}점 <small>/ 100</small></div>
-    <div class="gp"><div><span>🔔⚡ 1·2번 게임</span><b>${f1(r.g12)} / ${G.w12}</b></div>${r.rawV != null ? `<div class="sub"><span>└ 🔔 다수결 게임</span><span>${r.rawV}점</span></div><div class="sub"><span>└ ⚡ 초성 퀴즈</span><span>${r.rawC}점</span></div>` : ''}<div><span>🎨 얼굴 그리기</span><b>${f1(r.gd)} / ${G.wd}</b></div>${r.rawD != null ? `<div class="sub"><span>└ AI 심사 + 좋아요 최종</span><span>${r.rawD}점</span></div>` : ''}</div>
-    <div class="gn">각 부문 1등을 ${G.w12}점 / ${G.wd}점으로 환산해서 더했어요</div></div>
+    <div class="gp">${G.wt != null ? `<div><span>🤝 팀게임 <small style="opacity:.7">(${r.team ? r.team + '번 테이블 · ' : ''}${r.rawT || 0}점)</small></span><b>${f1(r.gt)} / ${G.wt}</b></div>` : ''}<div><span>🔔⚡ 개인전</span><b>${f1(r.g12)} / ${G.w12}</b></div>${r.rawV != null ? `<div class="sub"><span>└ 🔔 다수결 게임</span><span>${r.rawV}점</span></div><div class="sub"><span>└ ⚡ 초성 퀴즈</span><span>${r.rawC}점</span></div>` : ''}<div><span>🎨 AI 그림심사</span><b>${f1(r.gd)} / ${G.wd}</b></div>${r.rawD != null ? `<div class="sub"><span>└ AI 심사 + 좋아요 최종</span><span>${r.rawD}점</span></div>` : ''}</div>
+    <div class="gn">각 부문 1등을 ${G.wt != null ? G.wt + '점 / ' : ''}${G.w12}점 / ${G.wd}점으로 환산해서 더했어요</div></div>
     <button class="gtbtn back" id="gtClose">← 얼굴 그리기 결과 보기</button>`;
 }
 function renderResults() {
